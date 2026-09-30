@@ -1,4 +1,4 @@
-name = "momently"
+name = "momently-web-id"
 main = "src/index.ts"
 compatibility_date = "2024-09-30"
 
