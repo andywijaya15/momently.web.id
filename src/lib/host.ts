@@ -108,7 +108,12 @@ export async function parseHost(
   }
 
   // Fallback untuk akses via IP atau localhost saat dev:
-  // Jika path diawali dengan /api, /auth, /health, atau /dashboard -> arahkan ke app
-  // Jika tidak -> arahkan ke app secara default agar fungsional
+  // Jika path adalah root (/) atau legal pages -> arahkan ke landing
+  // Rute lainnya (/api, /auth, /health, /dashboard, dll) -> arahkan ke app
+  const path = c.req.path;
+  if (path === "/" || path === "" || path === "/terms" || path === "/privacy") {
+    return { type: "landing" };
+  }
+
   return { type: "app" };
 }

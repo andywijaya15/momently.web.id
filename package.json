@@ -4,7 +4,7 @@
   "description": "Momently — Undangan Digital",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "NODE_OPTIONS='--dns-result-order=ipv4first' wrangler dev",
     "deploy": "wrangler deploy",
     "migrate": "wrangler d1 migrations apply DB --local",
     "migrate:remote": "wrangler d1 migrations apply DB --remote",

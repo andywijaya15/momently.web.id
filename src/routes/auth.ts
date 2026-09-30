@@ -9,6 +9,7 @@ import {
   setSessionCookie,
   clearSessionCookie,
   getSessionToken,
+  validateSession,
   requireAuth,
   checkAndPromoteAdmin,
   isConfiguredAdminEmail,
@@ -17,16 +18,44 @@ import {
 const auth = new Hono<AppContext>();
 
 /**
- * Redirect /auth/register & /auth/login langsung ke Google OAuth
+ * Redirect /auth/register & /auth/login langsung ke Google OAuth atau Dashboard jika sudah login
  */
-auth.get("/register", (c) => c.redirect("/auth/google", 302));
-auth.get("/login", (c) => c.redirect("/auth/google", 302));
+auth.get("/register", async (c) => {
+  const token = getSessionToken(c);
+  if (token) {
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
+    if (sessionData) {
+      return c.redirect("/dashboard", 302);
+    }
+  }
+  return c.redirect("/auth/google", 302);
+});
+
+auth.get("/login", async (c) => {
+  const token = getSessionToken(c);
+  if (token) {
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
+    if (sessionData) {
+      return c.redirect("/dashboard", 302);
+    }
+  }
+  return c.redirect("/auth/google", 302);
+});
 
 /**
  * GET /auth/google
  * Inisialisasi alur login Google OAuth langsung ke consent screen Google
+ * Jika sudah memiliki sesi login aktif, otomatis dialihkan ke /dashboard
  */
-auth.get("/google", (c) => {
+auth.get("/google", async (c) => {
+  const token = getSessionToken(c);
+  if (token) {
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
+    if (sessionData) {
+      return c.redirect("/dashboard", 302);
+    }
+  }
+
   const clientId = c.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     return c.redirect(

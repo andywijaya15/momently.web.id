@@ -15,7 +15,13 @@ import { renderLanding } from "./routes/landing";
 import { renderTermsPage, renderPrivacyPage } from "./views/legal";
 import { handlePublicInvitation } from "./routes/invitation";
 import { parseHost } from "./lib/host";
-import { requireAuth, requireVerified, requireAdmin } from "./lib/auth";
+import {
+  requireAuth,
+  requireVerified,
+  requireAdmin,
+  getSessionToken,
+  validateSession,
+} from "./lib/auth";
 import { handleScheduledCron } from "./lib/cron";
 
 const app = new Hono<AppContext>();
@@ -33,10 +39,22 @@ app.use("*", async (c, next) => {
   const hostInfo = await parseHost(c);
   // console.log("DEBUG parseHost:", c.req.header("host"), c.req.header("x-forwarded-host"), hostInfo);
 
-  // 1. Landing Page: momently.web.id atau www.momently.web.id
+  // 1. Landing Page: momently.web.id atau www.momently.web.id (atau root di dev)
   if (hostInfo.type === "landing") {
     const path = c.req.path;
     if (path === "/" || path === "") {
+      const token = getSessionToken(c);
+      if (token) {
+        const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
+        if (sessionData) {
+          const isLocal =
+            !c.req.header("cf-ray") &&
+            (c.req.url.includes("localhost") ||
+              c.req.url.includes("127.0.0.1") ||
+              c.env.ENVIRONMENT !== "production");
+          return c.redirect(isLocal ? "/dashboard" : "https://app.momently.web.id/dashboard", 302);
+        }
+      }
       return renderLanding(c);
     }
     if (path === "/terms") {
@@ -117,7 +135,14 @@ app.post("/api/cron/run", requireAuth, requireAdmin, async (c) => {
 });
 
 // Root route pada app.momently.web.id
-app.get("/", (c) => {
+app.get("/", async (c) => {
+  const token = getSessionToken(c);
+  if (token) {
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
+    if (sessionData) {
+      return c.redirect("/dashboard", 302);
+    }
+  }
   return c.json({
     name: "Momently API",
     status: "online",
