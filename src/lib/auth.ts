@@ -1,11 +1,16 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { sign, verify } from "hono/jwt";
 import type { AppContext } from "../types";
 import type { User, Session, UserRole } from "../db/types";
-import { generateRandomToken, sha256 } from "./crypto";
 
 export const SESSION_COOKIE_NAME = "momently_session";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 3600; // 30 days
+const DEFAULT_JWT_SECRET = "momently-super-secret-jwt-default-key-32chars";
+
+function getJwtSecret(secret?: string): string {
+  return secret || DEFAULT_JWT_SECRET;
+}
 
 /**
  * Menyimpan session token dalam cookie host-only.
@@ -49,124 +54,92 @@ export function getSessionToken(c: Context<AppContext>): string | undefined {
 }
 
 /**
- * Membuat sesi baru di tabel `sessions`.
- * Token mentah dikirim ke user, sedangkan yang disimpan di DB adalah hash SHA-256 token.
+ * Membuat sesi JWT baru (stateless).
+ * Menghasilkan token JWT bertanda tangan HMAC SHA-256 yang berisi user_id dan masa berlaku.
  */
 export async function createSession(
-  db: D1Database,
   userId: string,
+  secret?: string,
   durationDays = 30
 ): Promise<{ token: string; session: Session }> {
-  const token = generateRandomToken(32);
-  const tokenHash = await sha256(token);
-  const now = new Date();
-  const expiresAt = new Date(
-    now.getTime() + durationDays * 24 * 3600 * 1000
-  ).toISOString();
-  const createdAt = now.toISOString();
+  const jwtSecret = getJwtSecret(secret);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const expSeconds = nowSeconds + durationDays * 24 * 3600;
 
-  await db
-    .prepare(
-      `INSERT INTO sessions (id, user_id, expires_at, created_at)
-       VALUES (?, ?, ?, ?)`
-    )
-    .bind(tokenHash, userId, expiresAt, createdAt)
-    .run();
+  const payload = {
+    sub: userId,
+    iat: nowSeconds,
+    exp: expSeconds,
+  };
+
+  const token = await sign(payload, jwtSecret, "HS256");
 
   const session: Session = {
-    id: tokenHash,
+    id: token,
     user_id: userId,
-    expires_at: expiresAt,
-    created_at: createdAt,
+    expires_at: new Date(expSeconds * 1000).toISOString(),
+    created_at: new Date(nowSeconds * 1000).toISOString(),
   };
 
   return { token, session };
 }
 
 /**
- * Memvalidasi sesi berdasarkan token mentah dari cookie
+ * Memvalidasi sesi JWT berdasarkan token dari cookie request dan mengambil profil user dari DB.
  */
 export async function validateSession(
   db: D1Database,
-  token: string
+  token: string,
+  secret?: string
 ): Promise<{ user: User; session: Session } | null> {
-  const tokenHash = await sha256(token);
-  const nowIso = new Date().toISOString();
+  const jwtSecret = getJwtSecret(secret);
 
-  interface SessionUserRow {
-    session_id: string;
-    session_user_id: string;
-    session_expires_at: string;
-    session_created_at: string;
-    user_id: string;
-    user_name: string;
-    user_email: string;
-    user_password_hash: string | null;
-    user_google_id: string | null;
-    user_email_verified_at: string | null;
-    user_role: UserRole;
-    user_created_at: string;
-  }
+  try {
+    const payload = await verify(token, jwtSecret, "HS256");
+    if (!payload || !payload.sub || typeof payload.sub !== "string") {
+      return null;
+    }
 
-  const row = await db
-    .prepare(
-      `SELECT
-        s.id AS session_id,
-        s.user_id AS session_user_id,
-        s.expires_at AS session_expires_at,
-        s.created_at AS session_created_at,
-        u.id AS user_id,
-        u.name AS user_name,
-        u.email AS user_email,
-        u.password_hash AS user_password_hash,
-        u.google_id AS user_google_id,
-        u.email_verified_at AS user_email_verified_at,
-        u.role AS user_role,
-        u.created_at AS user_created_at
-       FROM sessions s
-       JOIN users u ON s.user_id = u.id
-       WHERE s.id = ? AND s.expires_at > ?`
-    )
-    .bind(tokenHash, nowIso)
-    .first<SessionUserRow>();
+    const userId = payload.sub;
 
-  if (!row) {
+    const user = await db
+      .prepare(
+        `SELECT id, name, email, password_hash, google_id, email_verified_at, role, created_at
+         FROM users
+         WHERE id = ?`
+      )
+      .bind(userId)
+      .first<User>();
+
+    if (!user) {
+      return null;
+    }
+
+    const session: Session = {
+      id: token,
+      user_id: user.id,
+      expires_at: payload.exp
+        ? new Date((payload.exp as number) * 1000).toISOString()
+        : new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+      created_at: payload.iat
+        ? new Date((payload.iat as number) * 1000).toISOString()
+        : new Date().toISOString(),
+    };
+
+    return { user, session };
+  } catch (_err) {
     return null;
   }
-
-  const session: Session = {
-    id: row.session_id,
-    user_id: row.session_user_id,
-    expires_at: row.session_expires_at,
-    created_at: row.session_created_at,
-  };
-
-  const user: User = {
-    id: row.user_id,
-    name: row.user_name,
-    email: row.user_email,
-    password_hash: row.user_password_hash,
-    google_id: row.user_google_id,
-    email_verified_at: row.user_email_verified_at,
-    role: row.user_role,
-    created_at: row.user_created_at,
-  };
-
-  return { user, session };
 }
 
 /**
- * Menghapus sesi dari database saat logout
+ * Menghapus sesi: Karena JWT bersifat stateless, pembersihan cookie klien sudah cukup.
  */
 export async function destroySession(
-  db: D1Database,
-  token: string
+  _db?: D1Database,
+  _token?: string
 ): Promise<void> {
-  const tokenHash = await sha256(token);
-  await db
-    .prepare("DELETE FROM sessions WHERE id = ?")
-    .bind(tokenHash)
-    .run();
+  // Stateless JWT: sesi berakhir saat cookie dibersihkan di klien
 }
 
 /**
@@ -205,11 +178,30 @@ export async function checkAndPromoteAdmin(
 }
 
 /**
- * Middleware: Memeriksa autentikasi sesi user
+ * Helper: Mengecek apakah request berasal dari navigasi browser halaman HTML (bukan panggilan API)
+ */
+function isHtmlPageRequest(c: Context<AppContext>): boolean {
+  if (c.req.path.startsWith("/api/")) {
+    return false;
+  }
+  const accept = c.req.header("accept") || "";
+  const secFetchDest = c.req.header("sec-fetch-dest") || "";
+  return accept.includes("text/html") || secFetchDest === "document";
+}
+
+/**
+ * Middleware: Memeriksa autentikasi sesi user (JWT)
+ * Jika akses dari browser tanpa login, langsung dialihkan (redirect 302) ke /auth/google.
+ * Jika akses API, kembalikan respons 401 Unauthorized JSON.
  */
 export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
   const token = getSessionToken(c);
+  const isHtml = isHtmlPageRequest(c);
+
   if (!token) {
+    if (isHtml) {
+      return c.redirect("/auth/google", 302);
+    }
     return c.json(
       {
         success: false,
@@ -219,9 +211,12 @@ export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
     );
   }
 
-  const result = await validateSession(c.env.DB, token);
+  const result = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
   if (!result) {
     clearSessionCookie(c);
+    if (isHtml) {
+      return c.redirect("/auth/google", 302);
+    }
     return c.json(
       {
         success: false,
@@ -257,7 +252,12 @@ export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
  */
 export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) => {
   const user = c.get("user");
+  const isHtml = isHtmlPageRequest(c);
+
   if (!user) {
+    if (isHtml) {
+      return c.redirect("/auth/google", 302);
+    }
     return c.json(
       {
         success: false,
@@ -268,6 +268,9 @@ export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) =>
   }
 
   if (!user.email_verified_at) {
+    if (isHtml) {
+      return c.redirect("/dashboard", 302);
+    }
     return c.json(
       {
         success: false,
@@ -288,7 +291,12 @@ export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) =>
  */
 export const requireAdmin: MiddlewareHandler<AppContext> = async (c, next) => {
   const user = c.get("user");
+  const isHtml = isHtmlPageRequest(c);
+
   if (!user) {
+    if (isHtml) {
+      return c.redirect("/auth/google", 302);
+    }
     return c.json(
       {
         success: false,
@@ -299,6 +307,9 @@ export const requireAdmin: MiddlewareHandler<AppContext> = async (c, next) => {
   }
 
   if (user.role !== "admin") {
+    if (isHtml) {
+      return c.redirect("/dashboard", 302);
+    }
     return c.json(
       {
         success: false,

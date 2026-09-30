@@ -28,7 +28,7 @@ const auth = new Hono<AppContext>();
 auth.get("/register", async (c) => {
   const token = getSessionToken(c);
   if (token) {
-    const sessionData = await validateSession(c.env.DB, token);
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
     if (sessionData) {
       return c.redirect("/dashboard", 302);
     }
@@ -47,7 +47,7 @@ auth.get("/register", async (c) => {
 auth.get("/login", async (c) => {
   const token = getSessionToken(c);
   if (token) {
-    const sessionData = await validateSession(c.env.DB, token);
+    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
     if (sessionData) {
       return c.redirect("/dashboard", 302);
     }
@@ -237,8 +237,8 @@ auth.get("/google/callback", async (c) => {
       );
     }
 
-    // Buat sesi server-side (30 hari)
-    const { token } = await createSession(c.env.DB, user.id);
+    // Buat sesi JWT stateless (30 hari)
+    const { token } = await createSession(user.id, c.env.JWT_SECRET);
     setSessionCookie(c, token);
 
     // Sukses, arahkan ke dashboard

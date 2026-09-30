@@ -10,6 +10,7 @@ export type Bindings = {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_REDIRECT_URI?: string;
+  JWT_SECRET?: string;
   PAYMENT_SECRET_KEY?: string;
   PAYMENT_WEBHOOK_SECRET?: string;
   MIDTRANS_SERVER_KEY?: string;
