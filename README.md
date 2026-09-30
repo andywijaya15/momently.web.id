@@ -93,8 +93,7 @@ npm run dev
 Aplikasi akan berjalan di `http://localhost:8787`.
 
 - **Landing Page**: `http://localhost:8787/`
-- **Pendaftaran Akun**: `http://localhost:8787/auth/register`
-- **Halaman Masuk**: `http://localhost:8787/auth/login`
+- **Masuk dengan Google (OAuth)**: `http://localhost:8787/auth/google`
 - **Dashboard Pengguna**: `http://localhost:8787/dashboard`
 - **Panel Admin CMS**: `http://localhost:8787/admin`
 - **Syarat & Ketentuan**: `http://localhost:8787/terms`

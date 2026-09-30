@@ -40,12 +40,19 @@ export type HostType =
  * Menghapus port jika ada, dan mendukung override untuk testing/dev.
  */
 export function getNormalizedHost(c: Context<AppContext>): string {
+  let fallbackHostname = "";
+  try {
+    fallbackHostname = new URL(c.req.url).hostname;
+  } catch {
+    fallbackHostname = "";
+  }
+
   // Dukungan override khusus via query param atau header saat testing
   const overrideHost =
     c.req.query("_host") ||
     c.req.header("x-forwarded-host") ||
     c.req.header("host") ||
-    "";
+    fallbackHostname;
 
   // Ambil host tanpa port
   const hostWithoutPort = overrideHost.split(":")[0].trim().toLowerCase();

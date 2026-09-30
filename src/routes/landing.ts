@@ -9,6 +9,7 @@ export function renderLanding(c: Context<AppContext>) {
       c.req.url.includes("127.0.0.1") ||
       c.env.ENVIRONMENT !== "production");
   const authGoogleUrl = isLocal ? "/auth/google" : "https://app.momently.web.id/auth/google";
+  const errorMessage = c.req.query("error");
 
   const content = html`<!DOCTYPE html>
 <html lang="id">
@@ -48,6 +49,34 @@ export function renderLanding(c: Context<AppContext>) {
     }
     a {
       color: inherit;
+    }
+
+    /* ERROR BANNER */
+    .error-banner {
+      background: #fef2f2;
+      border-bottom: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 24px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .error-banner-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 1240px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .error-banner-close {
+      text-decoration: none;
+      font-size: 20px;
+      line-height: 1;
+      color: #991b1b;
+      cursor: pointer;
+      padding: 0 4px;
     }
 
     /* HEADER */
@@ -392,6 +421,19 @@ export function renderLanding(c: Context<AppContext>) {
   </style>
 </head>
 <body>
+  ${errorMessage ? html`
+    <div class="error-banner">
+      <div class="error-banner-content">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>${errorMessage}</span>
+      </div>
+      <a href="/" class="error-banner-close" aria-label="Tutup">&times;</a>
+    </div>
+  ` : ""}
   <header class="header">
     <a href="/" class="brand-group">
       <span class="brand-monogram">M</span>

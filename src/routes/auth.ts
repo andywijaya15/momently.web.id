@@ -9,65 +9,28 @@ import {
   setSessionCookie,
   clearSessionCookie,
   getSessionToken,
-  validateSession,
   requireAuth,
   checkAndPromoteAdmin,
   isConfiguredAdminEmail,
 } from "../lib/auth";
-import {
-  renderLoginPage,
-  renderRegisterPage,
-} from "../views/auth";
 
 const auth = new Hono<AppContext>();
 
 /**
- * GET /auth/register
- * Halaman UI Pendaftaran (Google Sign-In)
+ * Redirect /auth/register & /auth/login langsung ke Google OAuth
  */
-auth.get("/register", async (c) => {
-  const token = getSessionToken(c);
-  if (token) {
-    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
-    if (sessionData) {
-      return c.redirect("/dashboard", 302);
-    }
-  }
-  const error = c.req.query("error");
-  if (!error) {
-    return c.redirect("/auth/google", 302);
-  }
-  return c.html(renderRegisterPage(error));
-});
-
-/**
- * GET /auth/login
- * Halaman UI Masuk (Google Sign-In)
- */
-auth.get("/login", async (c) => {
-  const token = getSessionToken(c);
-  if (token) {
-    const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
-    if (sessionData) {
-      return c.redirect("/dashboard", 302);
-    }
-  }
-  const error = c.req.query("error");
-  if (!error) {
-    return c.redirect("/auth/google", 302);
-  }
-  return c.html(renderLoginPage(error));
-});
+auth.get("/register", (c) => c.redirect("/auth/google", 302));
+auth.get("/login", (c) => c.redirect("/auth/google", 302));
 
 /**
  * GET /auth/google
- * Inisialisasi alur login Google OAuth
+ * Inisialisasi alur login Google OAuth langsung ke consent screen Google
  */
 auth.get("/google", (c) => {
   const clientId = c.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     return c.redirect(
-      "/auth/login?error=" +
+      "/?error=" +
         encodeURIComponent("Google OAuth belum dikonfigurasi di server. Silakan hubungi admin."),
       302
     );
@@ -97,7 +60,7 @@ auth.get("/google/callback", async (c) => {
   const oauthError = c.req.query("error");
   if (oauthError) {
     return c.redirect(
-      "/auth/login?error=" +
+      "/?error=" +
         encodeURIComponent(
           oauthError === "access_denied"
             ? "Otorisasi akun Google dibatalkan."
@@ -110,7 +73,7 @@ auth.get("/google/callback", async (c) => {
   const code = c.req.query("code");
   if (!code) {
     return c.redirect(
-      "/auth/login?error=" + encodeURIComponent("Kode otorisasi Google tidak ditemukan."),
+      "/?error=" + encodeURIComponent("Kode otorisasi Google tidak ditemukan."),
       302
     );
   }
@@ -120,7 +83,7 @@ auth.get("/google/callback", async (c) => {
 
   if (!clientId || !clientSecret) {
     return c.redirect(
-      "/auth/login?error=" +
+      "/?error=" +
         encodeURIComponent("Kredensial Google OAuth (Client ID / Secret) belum dikonfigurasi."),
       302
     );
@@ -153,7 +116,7 @@ auth.get("/google/callback", async (c) => {
     if (!tokenResponse.ok || !tokenData.access_token) {
       console.error("Google token error:", tokenData);
       return c.redirect(
-        "/auth/login?error=" +
+        "/?error=" +
           encodeURIComponent(
             `Gagal menukar token dengan Google: ${tokenData.error_description || tokenData.error || "Token invalid"}`
           ),
@@ -175,7 +138,7 @@ auth.get("/google/callback", async (c) => {
 
     if (!userinfo.sub || !userinfo.email) {
       return c.redirect(
-        "/auth/login?error=" + encodeURIComponent("Data profil Google tidak lengkap."),
+        "/?error=" + encodeURIComponent("Data profil Google tidak lengkap."),
         302
       );
     }
@@ -246,7 +209,7 @@ auth.get("/google/callback", async (c) => {
   } catch (err) {
     console.error("Google OAuth error:", err);
     return c.redirect(
-      "/auth/login?error=" +
+      "/?error=" +
         encodeURIComponent("Terjadi kesalahan sistem saat memproses login Google."),
       302
     );
@@ -255,7 +218,7 @@ auth.get("/google/callback", async (c) => {
 
 /**
  * POST /auth/logout & GET /auth/logout
- * Menghapus sesi server-side dan membersihkan cookie
+ * Menghapus sesi server-side dan membersihkan cookie, lalu redirect ke beranda
  */
 async function handleLogout(c: Context<AppContext>) {
   const token = getSessionToken(c);
@@ -266,7 +229,7 @@ async function handleLogout(c: Context<AppContext>) {
 
   const acceptsHtml = Boolean(c.req.header("accept")?.includes("text/html"));
   if (acceptsHtml || c.req.method === "GET") {
-    return c.redirect("/auth/login", 303);
+    return c.redirect("/", 303);
   }
 
   return c.json({
