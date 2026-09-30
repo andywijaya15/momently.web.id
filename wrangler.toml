@@ -1,0 +1,19 @@
+name = "momently"
+main = "src/index.ts"
+compatibility_date = "2024-09-30"
+
+routes = [
+  { pattern = "*.momently.web.id/*", zone_name = "momently.web.id" }
+]
+
+[triggers]
+crons = ["0 0 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "momently-db"
+database_id = "local-d1-id"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "momently-bucket"

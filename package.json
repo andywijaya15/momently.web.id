@@ -1,0 +1,21 @@
+{
+  "name": "momently",
+  "version": "1.0.0",
+  "description": "Momently — Undangan Digital",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 migrations apply DB --local",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.13.11"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260930.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.144.0"
+  }
+}
