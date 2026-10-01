@@ -117,3 +117,21 @@ export async function parseHost(
 
   return { type: "app" };
 }
+
+export function isLocalEnvironment(c: Context<AppContext>): boolean {
+  return (
+    !c.req.header("cf-ray") &&
+    (c.req.url.includes("localhost") ||
+      c.req.url.includes("127.0.0.1") ||
+      c.env.ENVIRONMENT !== "production")
+  );
+}
+
+export function getLandingUrl(c: Context<AppContext>, path = "/"): string {
+  if (isLocalEnvironment(c)) {
+    return path;
+  }
+  const cleanPath = path === "/" ? "" : path.startsWith("/") ? path : `/${path}`;
+  return `https://${BASE_DOMAIN}${cleanPath}`;
+}
+

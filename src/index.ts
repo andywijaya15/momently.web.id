@@ -14,7 +14,7 @@ import { admin } from "./routes/admin";
 import { renderLanding } from "./routes/landing";
 import { renderTermsPage, renderPrivacyPage } from "./views/legal";
 import { handlePublicInvitation } from "./routes/invitation";
-import { parseHost } from "./lib/host";
+import { parseHost, getLandingUrl, isLocalEnvironment } from "./lib/host";
 import {
   requireAuth,
   requireVerified,
@@ -47,11 +47,7 @@ app.use("*", async (c, next) => {
       if (token) {
         const sessionData = await validateSession(c.env.DB, token, c.env.JWT_SECRET);
         if (sessionData) {
-          const isLocal =
-            !c.req.header("cf-ray") &&
-            (c.req.url.includes("localhost") ||
-              c.req.url.includes("127.0.0.1") ||
-              c.env.ENVIRONMENT !== "production");
+          const isLocal = isLocalEnvironment(c);
           return c.redirect(isLocal ? "/dashboard" : "https://app.momently.web.id/dashboard", 302);
         }
       }
@@ -83,6 +79,10 @@ app.use("*", async (c, next) => {
   if (hostInfo.type === "reserved") {
     if (hostInfo.slug === "admin") {
       return c.redirect("https://app.momently.web.id/admin", 302);
+    }
+    const acceptsHtml = Boolean(c.req.header("accept")?.includes("text/html"));
+    if (acceptsHtml) {
+      return c.redirect(getLandingUrl(c), 302);
     }
     return c.json(
       {
@@ -143,11 +143,7 @@ app.get("/", async (c) => {
       return c.redirect("/dashboard", 302);
     }
   }
-  return c.json({
-    name: "Momently API",
-    status: "online",
-    host: "app.momently.web.id",
-  });
+  return c.redirect(getLandingUrl(c), 302);
 });
 
 export default {

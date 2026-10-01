@@ -14,6 +14,7 @@ import {
   checkAndPromoteAdmin,
   isConfiguredAdminEmail,
 } from "../lib/auth";
+import { getLandingUrl } from "../lib/host";
 
 const auth = new Hono<AppContext>();
 
@@ -59,8 +60,11 @@ auth.get("/google", async (c) => {
   const clientId = c.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     return c.redirect(
-      "/?error=" +
-        encodeURIComponent("Google OAuth belum dikonfigurasi di server. Silakan hubungi admin."),
+      getLandingUrl(
+        c,
+        "/?error=" +
+          encodeURIComponent("Google OAuth belum dikonfigurasi di server. Silakan hubungi admin.")
+      ),
       302
     );
   }
@@ -89,12 +93,15 @@ auth.get("/google/callback", async (c) => {
   const oauthError = c.req.query("error");
   if (oauthError) {
     return c.redirect(
-      "/?error=" +
-        encodeURIComponent(
-          oauthError === "access_denied"
-            ? "Otorisasi akun Google dibatalkan."
-            : `Gagal otorisasi Google: ${oauthError}`
-        ),
+      getLandingUrl(
+        c,
+        "/?error=" +
+          encodeURIComponent(
+            oauthError === "access_denied"
+              ? "Otorisasi akun Google dibatalkan."
+              : `Gagal otorisasi Google: ${oauthError}`
+          )
+      ),
       302
     );
   }
@@ -102,7 +109,7 @@ auth.get("/google/callback", async (c) => {
   const code = c.req.query("code");
   if (!code) {
     return c.redirect(
-      "/?error=" + encodeURIComponent("Kode otorisasi Google tidak ditemukan."),
+      getLandingUrl(c, "/?error=" + encodeURIComponent("Kode otorisasi Google tidak ditemukan.")),
       302
     );
   }
@@ -112,8 +119,11 @@ auth.get("/google/callback", async (c) => {
 
   if (!clientId || !clientSecret) {
     return c.redirect(
-      "/?error=" +
-        encodeURIComponent("Kredensial Google OAuth (Client ID / Secret) belum dikonfigurasi."),
+      getLandingUrl(
+        c,
+        "/?error=" +
+          encodeURIComponent("Kredensial Google OAuth (Client ID / Secret) belum dikonfigurasi.")
+      ),
       302
     );
   }
@@ -238,8 +248,11 @@ auth.get("/google/callback", async (c) => {
   } catch (err) {
     console.error("Google OAuth error:", err);
     return c.redirect(
-      "/?error=" +
-        encodeURIComponent("Terjadi kesalahan sistem saat memproses login Google."),
+      getLandingUrl(
+        c,
+        "/?error=" +
+          encodeURIComponent("Terjadi kesalahan sistem saat memproses login Google.")
+      ),
       302
     );
   }
@@ -258,7 +271,7 @@ async function handleLogout(c: Context<AppContext>) {
 
   const acceptsHtml = Boolean(c.req.header("accept")?.includes("text/html"));
   if (acceptsHtml || c.req.method === "GET") {
-    return c.redirect("/", 303);
+    return c.redirect(getLandingUrl(c), 303);
   }
 
   return c.json({
