@@ -197,6 +197,7 @@ function isHtmlPageRequest(c: Context<AppContext>): boolean {
 export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
   const token = getSessionToken(c);
   const isHtml = isHtmlPageRequest(c);
+  const t = c.get("t") || ((k: string) => k);
 
   if (!token) {
     if (isHtml) {
@@ -205,7 +206,7 @@ export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
     return c.json(
       {
         success: false,
-        error: { message: "Autentikasi dibutuhkan. Silakan login terlebih dahulu." },
+        error: { message: t("auth.required") },
       },
       401
     );
@@ -220,7 +221,7 @@ export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
     return c.json(
       {
         success: false,
-        error: { message: "Sesi tidak valid atau telah kedaluwarsa." },
+        error: { message: t("auth.session_invalid") },
       },
       401
     );
@@ -253,6 +254,7 @@ export const requireAuth: MiddlewareHandler<AppContext> = async (c, next) => {
 export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) => {
   const user = c.get("user");
   const isHtml = isHtmlPageRequest(c);
+  const t = c.get("t") || ((k: string) => k);
 
   if (!user) {
     if (isHtml) {
@@ -261,7 +263,7 @@ export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) =>
     return c.json(
       {
         success: false,
-        error: { message: "Autentikasi dibutuhkan." },
+        error: { message: t("auth.required") },
       },
       401
     );
@@ -276,7 +278,7 @@ export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) =>
         success: false,
         error: {
           code: "EMAIL_UNVERIFIED",
-          message: "Email belum diverifikasi. Silakan periksa inbox email Anda.",
+          message: t("auth.email_unverified"),
         },
       },
       403
@@ -286,12 +288,10 @@ export const requireVerified: MiddlewareHandler<AppContext> = async (c, next) =>
   await next();
 };
 
-/**
- * Middleware: Memeriksa apakah user memiliki role 'admin'
- */
 export const requireAdmin: MiddlewareHandler<AppContext> = async (c, next) => {
   const user = c.get("user");
   const isHtml = isHtmlPageRequest(c);
+  const t = c.get("t") || ((k: string) => k);
 
   if (!user) {
     if (isHtml) {
@@ -300,7 +300,7 @@ export const requireAdmin: MiddlewareHandler<AppContext> = async (c, next) => {
     return c.json(
       {
         success: false,
-        error: { message: "Autentikasi dibutuhkan." },
+        error: { message: t("auth.required") },
       },
       401
     );
@@ -315,7 +315,7 @@ export const requireAdmin: MiddlewareHandler<AppContext> = async (c, next) => {
         success: false,
         error: {
           code: "FORBIDDEN",
-          message: "Akses ditolak: Memerlukan role administrator.",
+          message: t("auth.admin_required"),
         },
       },
       403

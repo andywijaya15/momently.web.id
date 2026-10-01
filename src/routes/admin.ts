@@ -64,14 +64,18 @@ admin.get("/", async (c) => {
   }
 
   return c.html(
-    renderAdminDashboard({
-      user,
-      templates,
-      users,
-      invitations,
-      transactions,
-      settings,
-    })
+    renderAdminDashboard(
+      {
+        user,
+        templates,
+        users,
+        invitations,
+        transactions,
+        settings,
+      },
+      c.get("lang"),
+      c.get("t")
+    )
   );
 });
 

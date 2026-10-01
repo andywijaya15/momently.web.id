@@ -65,7 +65,13 @@ dashboard.get("/", async (c) => {
   ).all<{ id: string; name: string; description: string | null }>();
 
   return c.html(
-    renderDashboardPage(user, invitations, templates.results || [])
+    renderDashboardPage(
+      user,
+      invitations,
+      templates.results || [],
+      c.get("lang"),
+      c.get("t")
+    )
   );
 });
 
@@ -1321,7 +1327,15 @@ dashboard.get("/invitations/:id/rsvps", async (c) => {
       daily_views: dailyViews.results || [],
     };
 
-    return c.html(renderRSVPManagementPage(inv, stats, rsvps.results || []));
+    return c.html(
+      renderRSVPManagementPage(
+        inv,
+        stats,
+        rsvps.results || [],
+        c.get("lang"),
+        c.get("t")
+      )
+    );
   }
 
   return c.json({

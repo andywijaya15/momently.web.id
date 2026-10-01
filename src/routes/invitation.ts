@@ -18,13 +18,19 @@ import {
   purgeInvitationCache,
 } from "../lib/cache";
 
-function renderStatusPage(title: string, message: string, statusCode: number) {
+function renderStatusPage(
+  title: string,
+  message: string,
+  statusCode: number,
+  lang = "en",
+  t: (k: string) => string = (k) => k
+) {
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title} — Momently</title>
+  <title>${title} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500&display=swap" rel="stylesheet">
@@ -107,7 +113,7 @@ function renderStatusPage(title: string, message: string, statusCode: number) {
     <div class="monogram">M</div>
     <h1>${title}</h1>
     <p>${message}</p>
-    <a href="https://momently.web.id" class="btn">Kembali ke Beranda</a>
+    <a href="https://momently.web.id" class="btn">${t("common.back_home")}</a>
   </div>
 </body>
 </html>`;
@@ -152,22 +158,27 @@ export async function handlePublicInvitation(
       }
     >();
 
+  const lang = c.get("lang") || "en";
+  const t = c.get("t");
+
   // 1. Slug tidak ditemukan
   if (!inv) {
     if (c.req.header("accept")?.includes("application/json")) {
       return c.json(
         {
           success: false,
-          error: { code: "NOT_FOUND", message: "Undangan tidak ditemukan." },
+          error: { code: "NOT_FOUND", message: t("pub.not_found_title") },
         },
         404
       );
     }
     return c.html(
       renderStatusPage(
-        "Undangan Tidak Ditemukan",
-        "Alamat tautan undangan yang Anda tuju tidak terdaftar atau telah dihapus.",
-        404
+        t("pub.not_found_title"),
+        t("pub.not_found_desc"),
+        404,
+        lang,
+        t
       ),
       404
     );
@@ -181,7 +192,7 @@ export async function handlePublicInvitation(
           success: false,
           error: {
             code: "INVITATION_DRAFT",
-            message: "Undangan belum dipublikasikan oleh pemilik acara.",
+            message: lang === "id" ? "Undangan belum dipublikasikan oleh pemilik acara." : "Invitation has not been published yet.",
           },
         },
         404
@@ -189,9 +200,13 @@ export async function handlePublicInvitation(
     }
     return c.html(
       renderStatusPage(
-        "Undangan Belum Dipublikasikan",
-        "Undangan ini masih dalam proses penyusunan dan belum dibuka untuk umum.",
-        404
+        lang === "id" ? "Undangan Belum Dipublikasikan" : "Invitation Not Published",
+        lang === "id"
+          ? "Undangan ini masih dalam proses penyusunan dan belum dibuka untuk umum."
+          : "This invitation is currently in draft and not yet available to the public.",
+        404,
+        lang,
+        t
       ),
       404
     );
@@ -205,7 +220,7 @@ export async function handlePublicInvitation(
           success: false,
           error: {
             code: "INVITATION_EXPIRED",
-            message: "Masa aktif undangan ini telah berakhir.",
+            message: t("pub.expired_desc"),
           },
         },
         410
@@ -213,9 +228,11 @@ export async function handlePublicInvitation(
     }
     return c.html(
       renderStatusPage(
-        "Masa Aktif Berakhir",
-        "Undangan digital ini telah melewati batas masa aktif penyelenggaraan acara.",
-        410
+        t("pub.expired_title"),
+        t("pub.expired_desc"),
+        410,
+        lang,
+        t
       ),
       410
     );
@@ -355,6 +372,8 @@ export async function handlePublicInvitation(
     giftAccounts,
     rsvps,
     isPreview,
+    lang,
+    t,
   });
 
   const res = c.html(responseHtml);
@@ -372,6 +391,7 @@ export async function handlePublicInvitation(
  * Handler pemrosesan form RSVP & Ucapan
  */
 async function handleRsvpSubmit(c: Context<AppContext>, slug: string) {
+  const t = c.get("t");
   const inv = await c.env.DB.prepare(
     "SELECT id, plan, status FROM invitations WHERE slug = ? AND deleted_at IS NULL"
   )
@@ -505,7 +525,7 @@ async function handleRsvpSubmit(c: Context<AppContext>, slug: string) {
   return c.json(
     {
       success: true,
-      message: "Terima kasih, konfirmasi kehadiran dan doa restu Anda telah tersimpan.",
+      message: t("api.rsvp_saved"),
       data: {
         id: rsvpId,
         guest_name: guest_name.trim(),
@@ -528,6 +548,8 @@ function renderPublicInvitationHtml({
   giftAccounts,
   rsvps,
   isPreview,
+  lang = "en",
+  t = (k: string) => k,
 }: {
   inv: Invitation;
   guestTo: string;
@@ -537,13 +559,15 @@ function renderPublicInvitationHtml({
   giftAccounts: GiftAccount[];
   rsvps: RSVP[];
   isPreview: boolean;
+  lang?: string;
+  t?: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${inv.title} — Undangan Pernikahan</title>
+  <title>${inv.title} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -909,7 +933,7 @@ function renderPublicInvitationHtml({
 <body>
   ${
     isPreview
-      ? html`<div class="preview-bar">Mode Preview Draft — Hanya dapat dilihat oleh pemilik undangan</div>`
+      ? html`<div class="preview-bar">${lang === 'id' ? 'Mode Preview Draft — Hanya dapat dilihat oleh pemilik undangan' : 'Draft Preview Mode — Only visible to invitation owner'}</div>`
       : ""
   }
 
@@ -917,14 +941,14 @@ function renderPublicInvitationHtml({
   <section class="cover-section" id="cover">
     <div class="cover-card">
       <div class="monogram-mark">M</div>
-      <div class="eyebrow">Undangan Pernikahan</div>
+      <div class="eyebrow">${lang === 'id' ? 'Undangan Pernikahan' : 'Wedding Invitation'}</div>
       <h1>${inv.title}</h1>
 
       ${
         guestTo
           ? html`
         <div class="guest-box">
-          <p>Kepada Yth. Bapak/Ibu/Saudara/i:</p>
+          <p>${t("pub.dear_guest")}</p>
           <h2>${guestTo}</h2>
         </div>
       `
@@ -934,12 +958,12 @@ function renderPublicInvitationHtml({
       <p style="color: var(--color-muted); font-size: 14px; margin-bottom: 28px;">
         ${
           inv.event_date
-            ? `Tanggal: ${inv.event_date}`
-            : "Kami mengundang Anda untuk hadir di hari bahagia kami."
+            ? `${lang === 'id' ? 'Tanggal:' : 'Date:'} ${inv.event_date}`
+            : (lang === 'id' ? 'Kami mengundang Anda untuk hadir di hari bahagia kami.' : 'We cordially invite you to celebrate our special day.')
         }
       </p>
 
-      <a href="#acara" class="btn-pill" onclick="handleOpenInvitation()">Buka Undangan</a>
+      <a href="#acara" class="btn-pill" onclick="handleOpenInvitation()">${t("pub.open_invitation")}</a>
     </div>
   </section>
 
@@ -947,7 +971,7 @@ function renderPublicInvitationHtml({
   <div class="content-container" id="acara">
     <!-- Section 2: Acara & Lokasi -->
     <section class="section-card">
-      <h2 class="section-title">Waktu & Tempat</h2>
+      <h2 class="section-title">${t("pub.event_schedule")}</h2>
       <p style="font-size: 15px; color: var(--color-muted); margin-bottom: 20px;">Dengan penuh rasa syukur, kami mengundang kehadiran Bapak/Ibu/Saudara/i pada perayaan pernikahan kami:</p>
       
       <div style="margin: 24px 0;">
@@ -956,15 +980,15 @@ function renderPublicInvitationHtml({
       </div>
 
       <div style="margin: 24px 0;">
-        <h4 style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">Lokasi Acara</h4>
-        <p style="color: var(--color-muted); font-size: 14px;">${inv.location_name || "Gedung Acara"}</p>
+        <h4 style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">${t("pub.event_location")}</h4>
+        <p style="color: var(--color-muted); font-size: 14px;">${inv.location_name || (lang === 'id' ? "Gedung Acara" : "Event Venue")}</p>
       </div>
 
       ${
         inv.location_map_url
           ? html`
         <a href="${inv.location_map_url}" target="_blank" rel="noopener noreferrer" class="btn-pill-outline" style="margin-top: 8px;">
-          Buka Petunjuk Arah (Google Maps)
+          ${t("pub.open_maps")}
         </a>
       `
           : ""
@@ -976,12 +1000,12 @@ function renderPublicInvitationHtml({
       inv.event_date
         ? html`
       <section class="section-card section-dark">
-        <h2 class="section-title">Menuju Hari Bahagia</h2>
+        <h2 class="section-title">${t("pub.save_the_date")}</h2>
         <div class="countdown-grid" id="countdownGrid">
-          <div class="countdown-box"><div class="countdown-number" id="cdDays">00</div><div class="countdown-label">Hari</div></div>
-          <div class="countdown-box"><div class="countdown-number" id="cdHours">00</div><div class="countdown-label">Jam</div></div>
-          <div class="countdown-box"><div class="countdown-number" id="cdMinutes">00</div><div class="countdown-label">Menit</div></div>
-          <div class="countdown-box"><div class="countdown-number" id="cdSeconds">00</div><div class="countdown-label">Detik</div></div>
+          <div class="countdown-box"><div class="countdown-number" id="cdDays">00</div><div class="countdown-label">${lang === 'id' ? 'Hari' : 'Days'}</div></div>
+          <div class="countdown-box"><div class="countdown-number" id="cdHours">00</div><div class="countdown-label">${lang === 'id' ? 'Jam' : 'Hours'}</div></div>
+          <div class="countdown-box"><div class="countdown-number" id="cdMinutes">00</div><div class="countdown-label">${lang === 'id' ? 'Menit' : 'Minutes'}</div></div>
+          <div class="countdown-box"><div class="countdown-number" id="cdSeconds">00</div><div class="countdown-label">${lang === 'id' ? 'Detik' : 'Seconds'}</div></div>
         </div>
       </section>
     `
@@ -993,7 +1017,7 @@ function renderPublicInvitationHtml({
       inv.love_story
         ? html`
       <section class="section-card">
-        <h2 class="section-title">Kisah Kami</h2>
+        <h2 class="section-title">${lang === 'id' ? 'Kisah Kami' : 'Our Story'}</h2>
         <p style="font-size: 15px; color: var(--color-muted); white-space: pre-line; line-height: 1.8; text-align: left;">
           ${inv.love_story}
         </p>
@@ -1007,7 +1031,7 @@ function renderPublicInvitationHtml({
       photos.length > 0
         ? html`
       <section class="section-card">
-        <h2 class="section-title">Galeri Momen</h2>
+        <h2 class="section-title">${t("pub.gallery_title")}</h2>
         <div class="gallery-grid">
           ${photos.map(
             (p) => html`
@@ -1027,8 +1051,8 @@ function renderPublicInvitationHtml({
       inv.plan === "paid" && giftAccounts.length > 0
         ? html`
       <section class="section-card">
-        <h2 class="section-title">Tanda Kasih</h2>
-        <p style="font-size: 14px; color: var(--color-muted); margin-bottom: 28px; line-height: 1.6;">Doa restu Anda adalah karunia terindah bagi kami. Namun jika Anda berkenan memberikan tanda kasih, Anda dapat menyalurkannya melalui:</p>
+        <h2 class="section-title">${t("pub.gift_title")}</h2>
+        <p style="font-size: 14px; color: var(--color-muted); margin-bottom: 28px; line-height: 1.6;">${t("pub.gift_desc")}</p>
         
         ${giftAccounts.map(
           (g) => html`
@@ -1038,7 +1062,7 @@ function renderPublicInvitationHtml({
             <p style="font-size: 13px; color: var(--color-muted); margin-bottom: 14px;">a.n ${g.account_holder || "-"}</p>
             ${
               g.account_number
-                ? html`<button class="btn-copy" onclick="copyAccount('${g.account_number}')">Salin Nomor Rekening</button>`
+                ? html`<button class="btn-copy" onclick="copyAccount('${g.account_number}')">${t("pub.gift_copy")}</button>`
                 : ""
             }
             ${
@@ -1056,32 +1080,32 @@ function renderPublicInvitationHtml({
 
     <!-- Section 7: RSVP & Ucapan -->
     <section class="section-card">
-      <h2 class="section-title">RSVP & Ucapan Doa</h2>
-      <p style="font-size: 14px; color: var(--color-muted); margin-bottom: 24px;">Kirimkan konfirmasi kehadiran dan doa restu Anda kepada mempelai:</p>
+      <h2 class="section-title">${t("pub.rsvp_title")}</h2>
+      <p style="font-size: 14px; color: var(--color-muted); margin-bottom: 24px;">${t("pub.rsvp_desc")}</p>
 
       <form class="rsvp-form" id="rsvpForm" onsubmit="submitRsvp(event)">
         <div class="form-group">
-          <label>Nama Anda</label>
-          <input type="text" id="rsvpName" required value="${guestTo || ""}" placeholder="Nama lengkap Anda" />
+          <label>${t("pub.rsvp_name_label")}</label>
+          <input type="text" id="rsvpName" required value="${guestTo || ""}" placeholder="${t("pub.rsvp_name_label")}" />
         </div>
         <div class="form-group">
-          <label>Konfirmasi Kehadiran</label>
+          <label>${t("pub.rsvp_attendance_label")}</label>
           <select id="rsvpAttendance" required>
-            <option value="hadir">Hadir</option>
-            <option value="tidak_hadir">Tidak Dapat Hadir</option>
-            <option value="ragu">Masih Ragu</option>
+            <option value="hadir">${t("pub.rsvp_yes")}</option>
+            <option value="tidak_hadir">${t("pub.rsvp_no")}</option>
+            <option value="ragu">${lang === 'id' ? 'Masih Ragu' : 'Undecided'}</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Jumlah Tamu</label>
+          <label>${t("pub.rsvp_pax_label")}</label>
           <input type="number" id="rsvpPeople" min="1" max="10" value="1" required />
         </div>
         <div class="form-group">
-          <label>Pesan & Doa Restu</label>
-          <textarea id="rsvpMessage" rows="3" placeholder="Tuliskan ucapan dan doa Anda..."></textarea>
+          <label>${t("pub.wishes_title")}</label>
+          <textarea id="rsvpMessage" rows="3" placeholder="${t("pub.wishes_placeholder")}"></textarea>
         </div>
         <div id="rsvpStatus" style="font-size: 13px; margin-bottom: 14px;"></div>
-        <button type="submit" class="btn-pill" id="rsvpBtn" style="width: 100%; padding: 13px 24px;">Kirim Konfirmasi</button>
+        <button type="submit" class="btn-pill" id="rsvpBtn" style="width: 100%; padding: 13px 24px;">${t("pub.rsvp_submit")}</button>
       </form>
 
       <!-- Daftar Ucapan -->
@@ -1134,7 +1158,7 @@ function renderPublicInvitationHtml({
     inv.plan === "free"
       ? html`
     <footer class="watermark">
-      Dibuat dengan <a href="https://momently.web.id" target="_blank">Momently</a> — Platform Undangan Digital
+      ${t("pub.created_with")} <a href="https://momently.web.id" target="_blank">${t("common.brand")}</a> — ${t("common.tagline")}
     </footer>
   `
       : ""

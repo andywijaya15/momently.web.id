@@ -1,12 +1,12 @@
 import { html } from "hono/html";
 
-export function renderTermsPage() {
+export function renderTermsPage(lang = "en", t: (k: string) => string = (k) => k) {
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Syarat & Ketentuan Layanan — Momently</title>
+  <title>${t("common.terms")} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -95,11 +95,17 @@ export function renderTermsPage() {
 <body>
   <div class="container">
     <div class="header">
-      <a href="/" class="brand">Momently</a>
-      <a href="/" class="btn-back">← Kembali ke Beranda</a>
+      <a href="/" class="brand">${t("common.brand")}</a>
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="font-size: 13px;">
+          <a href="?lang=en" style="text-decoration:none; color:inherit; font-weight:${lang === 'en' ? 'bold' : 'normal'};">EN</a> | 
+          <a href="?lang=id" style="text-decoration:none; color:inherit; font-weight:${lang === 'id' ? 'bold' : 'normal'};">ID</a>
+        </div>
+        <a href="/" class="btn-back">← ${t("common.back_home")}</a>
+      </div>
     </div>
 
-    <h1>Syarat dan Ketentuan Layanan</h1>
+    <h1>${t("common.terms")}</h1>
     <div class="meta">Terakhir diperbarui: 30 September 2026</div>
 
     <h2>1. Ketentuan Umum</h2>
@@ -129,13 +135,13 @@ export function renderTermsPage() {
 </html>`;
 }
 
-export function renderPrivacyPage() {
+export function renderPrivacyPage(lang = "en", t: (k: string) => string = (k) => k) {
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kebijakan Privasi — Momently</title>
+  <title>${t("common.privacy")} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -224,11 +230,17 @@ export function renderPrivacyPage() {
 <body>
   <div class="container">
     <div class="header">
-      <a href="/" class="brand">Momently</a>
-      <a href="/" class="btn-back">← Kembali ke Beranda</a>
+      <a href="/" class="brand">${t("common.brand")}</a>
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="font-size: 13px;">
+          <a href="?lang=en" style="text-decoration:none; color:inherit; font-weight:${lang === 'en' ? 'bold' : 'normal'};">EN</a> | 
+          <a href="?lang=id" style="text-decoration:none; color:inherit; font-weight:${lang === 'id' ? 'bold' : 'normal'};">ID</a>
+        </div>
+        <a href="/" class="btn-back">← ${t("common.back_home")}</a>
+      </div>
     </div>
 
-    <h1>Kebijakan Privasi</h1>
+    <h1>${t("common.privacy")}</h1>
     <div class="meta">Terakhir diperbarui: 30 September 2026</div>
 
     <h2>1. Informasi yang Kami Kumpulkan</h2>

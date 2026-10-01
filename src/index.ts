@@ -6,6 +6,7 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./lib/middleware";
+import { i18nMiddleware } from "./lib/i18n";
 import health from "./routes/health";
 import auth from "./routes/auth";
 import dashboard from "./routes/dashboard";
@@ -28,6 +29,7 @@ const app = new Hono<AppContext>();
 
 // Global Middlewares
 app.use("*", requestLogger);
+app.use("*", i18nMiddleware);
 app.use("*", securityHeadersMiddleware);
 
 // Error Handling
@@ -54,10 +56,10 @@ app.use("*", async (c, next) => {
       return renderLanding(c);
     }
     if (path === "/terms") {
-      return c.html(renderTermsPage());
+      return c.html(renderTermsPage(c.get("lang"), c.get("t")));
     }
     if (path === "/privacy") {
-      return c.html(renderPrivacyPage());
+      return c.html(renderPrivacyPage(c.get("lang"), c.get("t")));
     }
     // Di lingkungan dev lokal, jangan redirect ke domain eksternal agar pengujian browser lancar
     const isProduction = Boolean(c.req.header("cf-ray") || c.env.ENVIRONMENT === "production");
@@ -108,8 +110,8 @@ app.route("/dashboard", dashboard);
 app.route("/admin", admin);
 app.route("/", payment);
 
-app.get("/terms", (c) => c.html(renderTermsPage()));
-app.get("/privacy", (c) => c.html(renderPrivacyPage()));
+app.get("/terms", (c) => c.html(renderTermsPage(c.get("lang"), c.get("t"))));
+app.get("/privacy", (c) => c.html(renderPrivacyPage(c.get("lang"), c.get("t"))));
 
 // Protected endpoints untuk verifikasi middleware auth
 app.get("/api/user-only", requireAuth, (c) => {

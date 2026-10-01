@@ -19,9 +19,14 @@ export type Bindings = {
   APP_URL?: string;
 };
 
+export type Language = "en" | "id";
+export type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
+
 export type Variables = {
   user?: User;
   session?: Session;
+  lang: Language;
+  t: TranslateFn;
 };
 
 export type AppContext = {

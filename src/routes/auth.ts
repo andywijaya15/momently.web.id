@@ -59,11 +59,12 @@ auth.get("/google", async (c) => {
 
   const clientId = c.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
+    const t = c.get("t");
     return c.redirect(
       getLandingUrl(
         c,
         "/?error=" +
-          encodeURIComponent("Google OAuth belum dikonfigurasi di server. Silakan hubungi admin.")
+          encodeURIComponent(t("auth.google_unconfigured"))
       ),
       302
     );
@@ -90,6 +91,7 @@ auth.get("/google", async (c) => {
  * Callback setelah user memberikan izin dari Google OAuth
  */
 auth.get("/google/callback", async (c) => {
+  const t = c.get("t");
   const oauthError = c.req.query("error");
   if (oauthError) {
     return c.redirect(
@@ -98,8 +100,8 @@ auth.get("/google/callback", async (c) => {
         "/?error=" +
           encodeURIComponent(
             oauthError === "access_denied"
-              ? "Otorisasi akun Google dibatalkan."
-              : `Gagal otorisasi Google: ${oauthError}`
+              ? t("auth.cancelled")
+              : t("auth.failed", { error: oauthError })
           )
       ),
       302
@@ -109,7 +111,7 @@ auth.get("/google/callback", async (c) => {
   const code = c.req.query("code");
   if (!code) {
     return c.redirect(
-      getLandingUrl(c, "/?error=" + encodeURIComponent("Kode otorisasi Google tidak ditemukan.")),
+      getLandingUrl(c, "/?error=" + encodeURIComponent(t("auth.code_missing"))),
       302
     );
   }
@@ -122,7 +124,7 @@ auth.get("/google/callback", async (c) => {
       getLandingUrl(
         c,
         "/?error=" +
-          encodeURIComponent("Kredensial Google OAuth (Client ID / Secret) belum dikonfigurasi.")
+          encodeURIComponent(t("auth.credentials_missing"))
       ),
       302
     );
@@ -247,11 +249,12 @@ auth.get("/google/callback", async (c) => {
     return c.redirect("/dashboard", 302);
   } catch (err) {
     console.error("Google OAuth error:", err);
+    const t = c.get("t");
     return c.redirect(
       getLandingUrl(
         c,
         "/?error=" +
-          encodeURIComponent("Terjadi kesalahan sistem saat memproses login Google.")
+          encodeURIComponent(t("auth.system_error"))
       ),
       302
     );
@@ -269,6 +272,7 @@ async function handleLogout(c: Context<AppContext>) {
   }
   clearSessionCookie(c);
 
+  const t = c.get("t");
   const acceptsHtml = Boolean(c.req.header("accept")?.includes("text/html"));
   if (acceptsHtml || c.req.method === "GET") {
     return c.redirect(getLandingUrl(c), 303);
@@ -276,7 +280,7 @@ async function handleLogout(c: Context<AppContext>) {
 
   return c.json({
     success: true,
-    message: "Logout berhasil.",
+    message: t("auth.logout_success"),
   });
 }
 

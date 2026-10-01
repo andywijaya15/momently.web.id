@@ -78,7 +78,7 @@ payment.post("/api/invitations/:id/upgrade", requireAuth, async (c) => {
 
   return c.json({
     success: true,
-    message: "Transaksi pembayaran upgrade berhasil dibuat.",
+    message: c.get("t")("api.upgrade_initiated"),
     data: {
       transaction_id: transactionId,
       amount,
@@ -140,7 +140,7 @@ payment.post("/api/invitations/:id/renew-payment", requireAuth, async (c) => {
 
   return c.json({
     success: true,
-    message: "Transaksi pembayaran perpanjangan berhasil dibuat.",
+    message: c.get("t")("api.upgrade_initiated"),
     data: {
       transaction_id: transactionId,
       amount,
@@ -203,7 +203,7 @@ payment.post("/api/invitations/:id/instant-upgrade", requireAuth, async (c) => {
 
   return c.json({
     success: true,
-    message: "Undangan berhasil ditingkatkan ke paket Paid.",
+    message: c.get("t")("api.updated_success"),
     data: {
       id: invitation.id,
       plan: "paid",

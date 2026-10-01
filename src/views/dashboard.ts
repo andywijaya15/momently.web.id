@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import type { User, Invitation } from "../db/types";
+import type { Language, TranslateFn } from "../types";
 
 export function renderDashboardPage(
   user: User,
@@ -8,14 +9,16 @@ export function renderDashboardPage(
     remaining_days?: number;
     public_url?: string;
   })[],
-  templates: { id: string; name: string; description: string | null }[]
+  templates: { id: string; name: string; description: string | null }[],
+  lang: Language = "en",
+  t: TranslateFn = (k) => k
 ) {
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard — Momently</title>
+  <title>${t("dashboard.title")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -59,6 +62,26 @@ export function renderDashboardPage(
       align-items: center;
       gap: 16px;
       font-size: 14px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-graphite);
+    }
+    .lang-switch a {
+      text-decoration: none;
+      color: var(--color-graphite);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+    .lang-switch a.active-lang {
+      font-weight: 700;
+      color: var(--color-ink);
+      background: rgba(0, 0, 0, 0.08);
     }
     .btn-logout {
       background: none;
@@ -237,12 +260,17 @@ export function renderDashboardPage(
 </head>
 <body>
   <header>
-    <a href="/" class="brand">Momently</a>
+    <a href="/" class="brand">${t("common.brand")}</a>
     <div class="user-info">
-      <a href="/dashboard/transactions" style="font-size: 13px; color: var(--color-ink); text-decoration: none; padding: 6px 14px; border: 1px solid var(--color-vellum); border-radius: 20px; background: var(--color-paper);">Riwayat Transaksi</a>
-      <span>Halo, <strong>${user.name}</strong></span>
+      <div class="lang-switch">
+        <a href="?lang=en" class="${lang === 'en' ? 'active-lang' : ''}">EN</a>
+        <span>|</span>
+        <a href="?lang=id" class="${lang === 'id' ? 'active-lang' : ''}">ID</a>
+      </div>
+      <a href="/dashboard/transactions" style="font-size: 13px; color: var(--color-ink); text-decoration: none; padding: 6px 14px; border: 1px solid var(--color-vellum); border-radius: 20px; background: var(--color-paper);">${lang === 'id' ? 'Riwayat Transaksi' : 'Transactions'}</a>
+      <span>${t("dashboard.welcome", { name: user.name })}</span>
       <form action="/auth/logout" method="POST" style="display:inline;">
-        <button type="submit" class="btn-logout">Keluar</button>
+        <button type="submit" class="btn-logout">${t("nav.logout")}</button>
       </form>
     </div>
   </header>
@@ -250,19 +278,19 @@ export function renderDashboardPage(
   <main>
     <div class="dashboard-header">
       <div>
-        <h1>Dashboard Undangan</h1>
-        <p style="color: var(--color-graphite); font-size: 14px;">Kelola undangan digital pernikahan dan acara istimewa Anda.</p>
+        <h1>${t("dashboard.heading")}</h1>
+        <p style="color: var(--color-graphite); font-size: 14px;">${t("dashboard.create_desc")}</p>
       </div>
-      <button class="btn-primary" onclick="openCreateModal()">+ Buat Undangan</button>
+      <button class="btn-primary" onclick="openCreateModal()">+ ${t("dashboard.create_new")}</button>
     </div>
 
     ${
       invitations.length === 0
         ? html`
       <div class="empty-state">
-        <h3>Belum Ada Undangan</h3>
-        <p>Mulai momen spesial Anda sekarang dengan membuat undangan digital pertama Anda secara gratis.</p>
-        <button class="btn-primary" onclick="openCreateModal()">Buat Undangan Pertama</button>
+        <h3>${t("dashboard.no_invitations_title")}</h3>
+        <p>${t("dashboard.no_invitations_desc")}</p>
+        <button class="btn-primary" onclick="openCreateModal()">${t("dashboard.create_new")}</button>
       </div>
     `
         : html`
@@ -285,30 +313,30 @@ export function renderDashboardPage(
                 <h2 class="inv-title">${inv.title}</h2>
                 <p class="inv-slug">https://${inv.slug}.momently.web.id</p>
                 <div class="inv-meta">
-                  <p>Template: ${inv.template_name || "Elegan Royal"}</p>
+                  <p>${t("dashboard.col_theme")}: ${inv.template_name || "Elegan Royal"}</p>
                   ${
                     inv.status === "active" && inv.remaining_days !== undefined
-                      ? html`<p>Sisa masa aktif: <strong>${inv.remaining_days} hari</strong></p>`
+                      ? html`<p>${t("dashboard.days_remaining", { days: inv.remaining_days })}</p>`
                       : ""
                   }
                 </div>
               </div>
               <div class="actions">
-                <a href="/dashboard/invitations/${inv.id}/preview" target="_blank" class="btn-sm">Preview</a>
-                <a href="/dashboard/invitations/${inv.id}/rsvps" class="btn-sm">Tamu & RSVP</a>
+                <a href="/dashboard/invitations/${inv.id}/preview" target="_blank" class="btn-sm">${t("dashboard.btn_open")}</a>
+                <a href="/dashboard/invitations/${inv.id}/rsvps" class="btn-sm">${t("dashboard.btn_rsvp")}</a>
                 ${
                   inv.plan === "free"
-                    ? html`<button class="btn-sm" style="background: #fef08a; border-color: #ca8a04; color: #854d0e; font-weight: 600;" onclick="instantUpgrade('${inv.id}')">★ Upgrade Paid</button>`
+                    ? html`<button class="btn-sm" style="background: #fef08a; border-color: #ca8a04; color: #854d0e; font-weight: 600;" onclick="instantUpgrade('${inv.id}')">★ ${t("dashboard.btn_upgrade")}</button>`
                     : ""
                 }
                 ${
                   inv.status === "expired"
-                    ? html`<button class="btn-sm fill" onclick="renewInvitation('${inv.id}')">Perpanjang</button>`
+                    ? html`<button class="btn-sm fill" onclick="renewInvitation('${inv.id}')">${t("dashboard.btn_renew")}</button>`
                     : inv.status === "draft"
                     ? html`<button class="btn-sm fill" onclick="publishInvitation('${inv.id}')">Publish</button>`
-                    : html`<button class="btn-sm" onclick="unpublishInvitation('${inv.id}')">Tarik ke Draft</button>`
+                    : html`<button class="btn-sm" onclick="unpublishInvitation('${inv.id}')">Draft</button>`
                 }
-                <button class="btn-sm danger" onclick="deleteInvitation('${inv.id}')">Hapus</button>
+                <button class="btn-sm danger" onclick="deleteInvitation('${inv.id}')">${t("dashboard.btn_delete")}</button>
               </div>
             </div>
           `;
@@ -321,14 +349,14 @@ export function renderDashboardPage(
   <!-- Modal Buat Undangan -->
   <div id="createModal" class="modal">
     <div class="modal-content">
-      <h2 style="font-family: var(--font-serif); margin-bottom: 20px;">Buat Undangan Baru</h2>
+      <h2 style="font-family: var(--font-serif); margin-bottom: 20px;">${t("dashboard.modal_create_title")}</h2>
       <form id="createForm" onsubmit="handleCreateInvitation(event)">
         <div class="form-group">
-          <label>Judul Undangan (mis. Pernikahan Budi & Ani)</label>
-          <input type="text" id="titleInput" required placeholder="Pernikahan Nama & Nama" />
+          <label>${t("dashboard.form_title")}</label>
+          <input type="text" id="titleInput" required placeholder="${t("dashboard.form_title_placeholder")}" />
         </div>
         <div class="form-group">
-          <label>Pilih Template</label>
+          <label>${t("dashboard.form_template")}</label>
           <select id="templateSelect" required>
             ${templates.map(
               (t) => html`<option value="${t.id}">${t.name} (${t.description || ""})</option>`
@@ -336,19 +364,19 @@ export function renderDashboardPage(
           </select>
         </div>
         <div class="form-group">
-          <label>Subdomain / Slug (mis. budi-ani)</label>
+          <label>${t("dashboard.form_slug")}</label>
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="slugInput" required placeholder="nama-anda" oninput="checkSlugAvailability()" />
+            <input type="text" id="slugInput" required placeholder="example-event" oninput="checkSlugAvailability()" />
           </div>
           <span id="slugStatus" style="font-size: 12px; margin-top: 4px; display: block;"></span>
         </div>
         <div class="form-group">
-          <label>Tanggal Acara (Opsional)</label>
+          <label>${lang === 'id' ? 'Tanggal Acara (Opsional)' : 'Event Date (Optional)'}</label>
           <input type="date" id="dateInput" />
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn-sm" onclick="closeCreateModal()">Batal</button>
-          <button type="submit" class="btn-primary" style="padding: 8px 20px;">Simpan Draft</button>
+          <button type="button" class="btn-sm" onclick="closeCreateModal()">${t("common.cancel")}</button>
+          <button type="submit" class="btn-primary" style="padding: 8px 20px;">${t("dashboard.btn_submit_create")}</button>
         </div>
       </form>
     </div>

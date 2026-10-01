@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import type { Invitation, RSVP } from "../db/types";
+import type { Language, TranslateFn } from "../types";
 
 export interface RSVPStats {
   view_count: number;
@@ -14,16 +15,18 @@ export interface RSVPStats {
 export function renderRSVPManagementPage(
   invitation: Invitation,
   stats: RSVPStats,
-  rsvps: RSVP[]
+  rsvps: RSVP[],
+  lang: Language = "en",
+  t: TranslateFn = (k) => k
 ) {
   const isPaid = invitation.plan === "paid";
 
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Buku Tamu & Statistik: ${invitation.title} — Momently</title>
+  <title>${t("rsvps.heading")}: ${invitation.title} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -228,28 +231,53 @@ export function renderRSVPManagementPage(
       text-align: center;
       color: var(--color-graphite);
     }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-graphite);
+    }
+    .lang-switch a {
+      text-decoration: none;
+      color: var(--color-graphite);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+    .lang-switch a.active-lang {
+      font-weight: 700;
+      color: var(--color-ink);
+      background: rgba(0, 0, 0, 0.08);
+    }
   </style>
 </head>
 <body>
   <header>
-    <a href="/" class="brand">Momently</a>
-    <div class="nav-actions">
-      <a href="/dashboard" class="btn-nav">← Kembali ke Dashboard</a>
-      <a href="https://${invitation.slug}.momently.web.id" target="_blank" class="btn-nav">Buka Halaman Publik ↗</a>
+    <a href="/" class="brand">${t("common.brand")}</a>
+    <div class="nav-actions" style="display: flex; align-items: center; gap: 12px;">
+      <div class="lang-switch">
+        <a href="?lang=en" class="${lang === 'en' ? 'active-lang' : ''}">EN</a>
+        <span>|</span>
+        <a href="?lang=id" class="${lang === 'id' ? 'active-lang' : ''}">ID</a>
+      </div>
+      <a href="/dashboard" class="btn-nav">${t("rsvps.back_dashboard")}</a>
+      <a href="https://${invitation.slug}.momently.web.id" target="_blank" class="btn-nav">${t("rsvps.open_public")}</a>
     </div>
   </header>
 
   <main>
     <div class="header-section">
       <div class="title-group">
-        <h1>Statistik & Konfirmasi Kehadiran</h1>
+        <h1>${t("rsvps.heading")}</h1>
         <p>${invitation.title} — <strong>https://${invitation.slug}.momently.web.id</strong></p>
       </div>
       <div>
         ${
           isPaid
-            ? html`<a href="/api/invitations/${invitation.id}/export-csv" class="btn-export">⬇ Unduh Data CSV</a>`
-            : html`<button class="btn-export locked" onclick="alert('Fitur ekspor CSV khusus untuk paket Paid. Silakan upgrade paket undangan Anda di dashboard.')">🔒 Unduh CSV (Khusus Paid)</button>`
+            ? html`<a href="/api/invitations/${invitation.id}/export-csv" class="btn-export">⬇ ${t("rsvps.export_csv")}</a>`
+            : html`<button class="btn-export locked" onclick="alert('${lang === 'id' ? 'Fitur ekspor CSV khusus untuk paket Paid.' : 'CSV export is available for Paid plans only.'}')">🔒 ${t("rsvps.export_csv")}</button>`
         }
       </div>
     </div>
@@ -257,48 +285,48 @@ export function renderRSVPManagementPage(
     <!-- 4 Kartu Statistik -->
     <div class="stats-grid">
       <div class="stat-card">
-        <div class="stat-label">Total Dilihat</div>
+        <div class="stat-label">${lang === 'id' ? 'Total Dilihat' : 'Total Views'}</div>
         <div class="stat-value">${stats.view_count}</div>
-        <div class="stat-desc">Kunjungan halaman publik</div>
+        <div class="stat-desc">${lang === 'id' ? 'Kunjungan halaman publik' : 'Public page visits'}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Konfirmasi Hadir</div>
+        <div class="stat-label">${t("rsvps.stats_attending")}</div>
         <div class="stat-value" style="color: #15803d;">${stats.hadir}</div>
-        <div class="stat-desc">Estimasi <strong>${stats.total_pax} orang (pax)</strong></div>
+        <div class="stat-desc">${lang === 'id' ? `Estimasi ${stats.total_pax} orang (pax)` : `Est. ${stats.total_pax} guests (pax)`}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Tidak Hadir</div>
+        <div class="stat-label">${t("rsvps.stats_not_attending")}</div>
         <div class="stat-value" style="color: #b91c1c;">${stats.tidak_hadir}</div>
-        <div class="stat-desc">Konfirmasi berhalangan</div>
+        <div class="stat-desc">${lang === 'id' ? 'Konfirmasi berhalangan' : 'Unable to attend'}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Masih Ragu</div>
+        <div class="stat-label">${lang === 'id' ? 'Masih Ragu' : 'Undecided'}</div>
         <div class="stat-value" style="color: #a16207;">${stats.ragu}</div>
-        <div class="stat-desc">Belum dapat memastikan</div>
+        <div class="stat-desc">${lang === 'id' ? 'Belum dapat memastikan' : 'Pending decision'}</div>
       </div>
     </div>
 
     <!-- Tabel Buku Tamu & Moderasi -->
     <div class="card-main">
       <div class="card-header">
-        <h2>Daftar Konfirmasi & Ucapan Doa Restu (${rsvps.length})</h2>
+        <h2>${t("rsvps.wishes_title")} (${rsvps.length})</h2>
       </div>
 
       ${
         rsvps.length === 0
-          ? html`<div class="empty-state">Belum ada tamu yang mengirimkan konfirmasi kehadiran atau doa restu.</div>`
+          ? html`<div class="empty-state">${t("rsvps.no_wishes")}</div>`
           : html`
         <div style="overflow-x: auto;">
           <table>
             <thead>
               <tr>
-                <th>Nama Tamu</th>
-                <th>Kehadiran</th>
-                <th>Jumlah</th>
-                <th>Pesan / Doa Restu</th>
-                <th>Status Tampil</th>
-                <th>Waktu</th>
-                <th>Moderasi</th>
+                <th>${t("rsvps.col_name")}</th>
+                <th>${t("rsvps.col_attendance")}</th>
+                <th>${t("rsvps.col_pax")}</th>
+                <th>${lang === 'id' ? 'Pesan / Doa Restu' : 'Message / Blessings'}</th>
+                <th>${t("common.status")}</th>
+                <th>${lang === 'id' ? 'Waktu' : 'Date'}</th>
+                <th>${lang === 'id' ? 'Moderasi' : 'Moderation'}</th>
               </tr>
             </thead>
             <tbody>

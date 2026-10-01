@@ -10,14 +10,16 @@ export function renderLanding(c: Context<AppContext>) {
       c.env.ENVIRONMENT !== "production");
   const authGoogleUrl = isLocal ? "/auth/google" : "https://app.momently.web.id/auth/google";
   const errorMessage = c.req.query("error");
+  const lang = c.get("lang") || "en";
+  const t = c.get("t");
 
   const content = html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Momently — Platform Undangan Digital Eksklusif</title>
-  <meta name="description" content="Buat undangan pernikahan dan acara istimewa dengan subdomain sendiri, desain elegan bergaya editorial galeri, dan RSVP real-time.">
+  <title>${t("common.brand")} — ${t("common.tagline")}</title>
+  <meta name="description" content="${t("landing.hero_subtitle")}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -113,6 +115,26 @@ export function renderLanding(c: Context<AppContext>) {
       font-size: 24px;
       font-weight: 600;
       letter-spacing: -0.5px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-graphite);
+    }
+    .lang-switch a {
+      text-decoration: none;
+      color: var(--color-graphite);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+    .lang-switch a.active-lang {
+      font-weight: 700;
+      color: var(--color-ink);
+      background: rgba(0, 0, 0, 0.08);
     }
     .btn-header-auth {
       display: inline-flex;
@@ -437,9 +459,14 @@ export function renderLanding(c: Context<AppContext>) {
   <header class="header">
     <a href="/" class="brand-group">
       <span class="brand-monogram">M</span>
-      <span class="brand-name">Momently</span>
+      <span class="brand-name">${t("common.brand")}</span>
     </a>
-    <nav>
+    <nav style="display: flex; align-items: center; gap: 16px;">
+      <div class="lang-switch">
+        <a href="?lang=en" class="${lang === 'en' ? 'active-lang' : ''}">EN</a>
+        <span>|</span>
+        <a href="?lang=id" class="${lang === 'id' ? 'active-lang' : ''}">ID</a>
+      </div>
       <a href="${authGoogleUrl}" class="btn-header-auth">
         <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#ffffff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -447,7 +474,7 @@ export function renderLanding(c: Context<AppContext>) {
           <path fill="#ffffff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
           <path fill="#ffffff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
         </svg>
-        <span>Masuk</span>
+        <span>${t("nav.login")}</span>
       </a>
     </nav>
   </header>
@@ -455,10 +482,10 @@ export function renderLanding(c: Context<AppContext>) {
   <main>
     <section class="hero-container">
       <div class="hero-content">
-        <div class="hero-label">Publikasi Undangan Digital</div>
-        <h1 class="hero-title">Undangan berkelas <em>untuk momen abadi</em>.</h1>
+        <div class="hero-label">${t("landing.hero_label")}</div>
+        <h1 class="hero-title">${t("landing.hero_title_p1")} <em>${t("landing.hero_title_em")}</em>.</h1>
         <p class="hero-subtitle">
-          Hadirkan kesan pertama yang tak terlupakan. Nikmati kemudahan publikasi dengan tautan nama Anda sendiri, pengelolaan RSVP seketika, dan sentuhan visual editorial yang anggun.
+          ${t("landing.hero_subtitle")}
         </p>
         <div class="cta-action-area">
           <a href="${authGoogleUrl}" class="btn-cta-google">
@@ -468,9 +495,9 @@ export function renderLanding(c: Context<AppContext>) {
               <path fill="#ffffff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
               <path fill="#ffffff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
             </svg>
-            <span>Mulai dengan Google</span>
+            <span>${t("landing.start_google")}</span>
           </a>
-          <span class="cta-caption">Akses instan tanpa perlu mengingat kata sandi.</span>
+          <span class="cta-caption">${t("landing.cta_caption")}</span>
         </div>
       </div>
 
@@ -482,12 +509,12 @@ export function renderLanding(c: Context<AppContext>) {
             <span class="specimen-dot"></span>
             <span class="specimen-url">momently.web.id/raden-amira</span>
           </div>
-          <div class="specimen-meta">Spesimen Undangan</div>
-          <h2 class="specimen-couple">Raden & Amira</h2>
-          <p class="specimen-date">Sabtu, 14 November 2026 • Royal Heritage Ballroom</p>
+          <div class="specimen-meta">${t("landing.specimen_preview")}</div>
+          <h2 class="specimen-couple">${t("landing.specimen_names")}</h2>
+          <p class="specimen-date">${t("landing.specimen_date")}</p>
           <div class="specimen-footer">
-            <span class="specimen-status">Konfirmasi RSVP Aktif</span>
-            <span>142 Tamu Hadir</span>
+            <span class="specimen-status">${t("landing.specimen_rsvp_active")}</span>
+            <span>${t("landing.specimen_guests_attending")}</span>
           </div>
         </div>
       </div>
@@ -496,24 +523,24 @@ export function renderLanding(c: Context<AppContext>) {
     <section class="ink-section">
       <div class="ink-container">
         <div class="ink-header">
-          <div class="ink-eyebrow">Keunggulan Layanan</div>
-          <h2 class="ink-title">Kemewahan dalam Setiap Detil</h2>
+          <div class="ink-eyebrow">${t("landing.features_eyebrow")}</div>
+          <h2 class="ink-title">${t("landing.features_title")}</h2>
         </div>
         <div class="ink-grid">
           <div class="ink-card">
             <div class="ink-card-num">01</div>
-            <h3>Subdomain Eksklusif</h3>
-            <p>Gunakan alamat tautan unik Anda sendiri di nama-anda.momently.web.id, siap dibagikan ke kerabat terdekat tanpa biaya tambahan.</p>
+            <h3>${t("landing.feature_1_title")}</h3>
+            <p>${t("landing.feature_1_desc")}</p>
           </div>
           <div class="ink-card">
             <div class="ink-card-num">02</div>
-            <h3>RSVP & Doa Seketika</h3>
-            <p>Pantau konfirmasi kehadiran dan tampung doa restu tamu dalam satu dasbor tersentralisasi secara langsung.</p>
+            <h3>${t("landing.feature_2_title")}</h3>
+            <p>${t("landing.feature_2_desc")}</p>
           </div>
           <div class="ink-card">
             <div class="ink-card-num">03</div>
-            <h3>Tipografi Editorial</h3>
-            <p>Dirancang dengan pendekatan estetika galeri seni modern yang nyaman dibaca dan anggun di segala ukuran layar.</p>
+            <h3>${t("landing.feature_3_title")}</h3>
+            <p>${t("landing.feature_3_desc")}</p>
           </div>
         </div>
       </div>
@@ -521,9 +548,9 @@ export function renderLanding(c: Context<AppContext>) {
 
     <section class="closing-section">
       <div class="closing-card">
-        <h2 class="closing-title">Rancang Undangan Istimewa Anda</h2>
+        <h2 class="closing-title">${t("landing.closing_title")}</h2>
         <p class="closing-desc">
-          Masuk seketika menggunakan akun Google Anda dan publikasikan undangan elegan pertama Anda hari ini.
+          ${t("landing.closing_desc")}
         </p>
         <a href="${authGoogleUrl}" class="btn-cta-google" style="margin: 0 auto;">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -532,7 +559,7 @@ export function renderLanding(c: Context<AppContext>) {
             <path fill="#ffffff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
             <path fill="#ffffff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
           </svg>
-          <span>Mulai Sekarang</span>
+          <span>${t("landing.start_now")}</span>
         </a>
       </div>
     </section>
@@ -540,11 +567,11 @@ export function renderLanding(c: Context<AppContext>) {
 
   <footer class="footer">
     <div class="footer-links">
-      <a href="/terms">Syarat & Ketentuan</a>
+      <a href="/terms">${t("common.terms")}</a>
       <span>•</span>
-      <a href="/privacy">Kebijakan Privasi</a>
+      <a href="/privacy">${t("common.privacy")}</a>
     </div>
-    <p>&copy; 2026 Momently. Seluruh hak cipta dilindungi.</p>
+    <p>&copy; 2026 ${t("common.brand")}. ${t("common.all_rights_reserved")}</p>
   </footer>
 </body>
 </html>`;

@@ -1,5 +1,6 @@
 import { html } from "hono/html";
 import type { User, Template, Invitation, Transaction } from "../db/types";
+import type { Language, TranslateFn } from "../types";
 
 export interface AdminDashboardData {
   user: User;
@@ -10,15 +11,19 @@ export interface AdminDashboardData {
   settings: Record<string, string>;
 }
 
-export function renderAdminDashboard(data: AdminDashboardData) {
+export function renderAdminDashboard(
+  data: AdminDashboardData,
+  lang: Language = "en",
+  t: TranslateFn = (k) => k
+) {
   const { user, templates, users, invitations, transactions, settings } = data;
 
   return html`<!DOCTYPE html>
-<html lang="id">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin & CMS Panel — Momently</title>
+  <title>${lang === 'id' ? 'Panel Admin & CMS' : 'Admin & CMS Panel'} — ${t("common.brand")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -272,6 +277,26 @@ export function renderAdminDashboard(data: AdminDashboardData) {
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-graphite);
+    }
+    .lang-switch a {
+      text-decoration: none;
+      color: var(--color-graphite);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+    .lang-switch a.active-lang {
+      font-weight: 700;
+      color: var(--color-ink);
+      background: rgba(0, 0, 0, 0.08);
+    }
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -283,25 +308,30 @@ export function renderAdminDashboard(data: AdminDashboardData) {
 <body>
   <header>
     <div class="brand-group">
-      <a href="/" class="brand">Momently</a>
+      <a href="/" class="brand">${t("common.brand")}</a>
       <span class="badge-admin">Admin CMS</span>
     </div>
-    <div class="user-actions">
-      <a href="/dashboard" class="btn-nav">Dashboard Pengguna</a>
+    <div class="user-actions" style="display: flex; align-items: center; gap: 14px;">
+      <div class="lang-switch">
+        <a href="?lang=en" class="${lang === 'en' ? 'active-lang' : ''}">EN</a>
+        <span>|</span>
+        <a href="?lang=id" class="${lang === 'id' ? 'active-lang' : ''}">ID</a>
+      </div>
+      <a href="/dashboard" class="btn-nav">${t("nav.dashboard")}</a>
       <span>Admin: <strong>${user.name}</strong></span>
       <form action="/auth/logout" method="POST" style="display:inline;">
-        <button type="submit" class="btn-logout">Keluar</button>
+        <button type="submit" class="btn-logout">${t("nav.logout")}</button>
       </form>
     </div>
   </header>
 
   <main>
     <nav class="tabs-nav">
-      <button class="tab-btn active" onclick="switchTab('tab-templates')">Template Desain (${templates.length})</button>
-      <button class="tab-btn" onclick="switchTab('tab-users')">Pengguna (${users.length})</button>
-      <button class="tab-btn" onclick="switchTab('tab-invitations')">Undangan (${invitations.length})</button>
-      <button class="tab-btn" onclick="switchTab('tab-transactions')">Transaksi (${transactions.length})</button>
-      <button class="tab-btn" onclick="switchTab('tab-settings')">Pengaturan Platform</button>
+      <button class="tab-btn active" onclick="switchTab('tab-templates')">${lang === 'id' ? 'Template Desain' : 'Design Templates'} (${templates.length})</button>
+      <button class="tab-btn" onclick="switchTab('tab-users')">${lang === 'id' ? 'Pengguna' : 'Users'} (${users.length})</button>
+      <button class="tab-btn" onclick="switchTab('tab-invitations')">${lang === 'id' ? 'Undangan' : 'Invitations'} (${invitations.length})</button>
+      <button class="tab-btn" onclick="switchTab('tab-transactions')">${lang === 'id' ? 'Transaksi' : 'Transactions'} (${transactions.length})</button>
+      <button class="tab-btn" onclick="switchTab('tab-settings')">${lang === 'id' ? 'Pengaturan Platform' : 'Settings'}</button>
     </nav>
 
     <!-- 1. TAB TEMPLATES -->
