@@ -55,10 +55,10 @@ a {
   object-fit: contain;
 }
 
-/* RPG INVITATION PLAYER SHELL (Proportioned for 9:18 - 9:21 tall mobile viewports) */
+/* RPG INVITATION PLAYER SHELL (Responsive: 9:18-9:21 Mobile Stack + Widescreen Web 2-Column Split) */
 .rpg-player-shell {
   width: 100%;
-  max-width: 430px;
+  max-width: 440px;
   min-height: min(92dvh, 880px);
   margin: 0 auto;
   background: var(--bg-panel);
@@ -68,6 +68,33 @@ a {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+.rpg-stage-pane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.rpg-content-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: var(--parchment);
+}
+@media (min-width: 920px) {
+  .rpg-player-shell:not(.rpg-player-compact) {
+    max-width: 1040px;
+    min-height: 600px;
+    display: grid;
+    grid-template-columns: 480px 1fr;
+    align-items: stretch;
+  }
+  .rpg-player-shell:not(.rpg-player-compact) .rpg-stage-pane {
+    border-right: 2px solid var(--border-gold);
+  }
+  .rpg-player-shell:not(.rpg-player-compact) .rpg-bottom-sheet {
+    max-height: 510px;
+  }
 }
 @media (max-width: 500px) {
   .rpg-player-shell {
@@ -122,7 +149,7 @@ a {
 .rpg-stage-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 240 / 170;
+  aspect-ratio: 960 / 1040;
   background: #0c0f18;
   overflow: hidden;
   flex-shrink: 0;

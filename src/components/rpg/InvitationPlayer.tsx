@@ -125,8 +125,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
   return (
     <div className={`rpg-player-shell ${compact ? "rpg-player-compact" : ""}`}>
-      {/* TOP HUD */}
-      <div className="rpg-hud-top">
+      <div className="rpg-stage-pane">
+        {/* TOP HUD */}
+        <div className="rpg-hud-top">
         <div className="rpg-hud-couple">
           <img
             src={getAssetMeta("icon_rings").png}
@@ -206,7 +207,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           </button>
         )}
       </div>
+      </div>
 
+      <div className="rpg-content-pane">
       {/* 6-ICON QUICK NAVIGATION DOCK */}
       <nav className="rpg-icon-dock" aria-label="Navigasi Babak Undangan">
         {DOCK_ITEMS.map((item) => (
@@ -521,6 +524,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             )}
           </section>
         )}
+      </div>
       </div>
 
       {/* LIGHTBOX */}

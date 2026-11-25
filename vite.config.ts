@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 function momentlyDevAndAssetsPlugin(): Plugin {
@@ -12,12 +12,15 @@ function momentlyDevAndAssetsPlugin(): Plugin {
       async function getDevApi() {
         if (!apiPromise) {
           apiPromise = (async () => {
+            const env = loadEnv("development", process.cwd(), "");
             const { createDbClient, initSchema } = await import("./src/db/client");
             const { seedDemoData } = await import("./src/db/seed");
             const { createApiApp } = await import("./src/server/api");
             const db = createDbClient({
-              TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL || "file:local.db",
-              TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN,
+              TURSO_DATABASE_URL:
+                env.TURSO_DATABASE_URL || process.env.TURSO_DATABASE_URL || "file:local.db",
+              TURSO_AUTH_TOKEN:
+                env.TURSO_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
             });
             await initSchema(db);
             await seedDemoData(db, false);

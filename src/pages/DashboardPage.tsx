@@ -871,6 +871,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <InvitationPlayer
             bundle={bundle}
             guestName={bundle.guests[0]?.name || "Tamu Kehormatan"}
+            compact
           />
         </div>
       </div>

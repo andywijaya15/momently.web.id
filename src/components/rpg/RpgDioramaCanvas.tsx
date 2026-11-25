@@ -26,7 +26,7 @@ const CHAPTER_DIALOGS: Record<
   2: {
     speaker: "KOORDINATOR ACARA",
     text: (b) =>
-      `Rangkaian acara dilaksanakan pada ${b.invitation.wedding_date}. Cek jadwal & lokasi Google Maps di bawah ya!`,
+      `Rangkaian acara dilaksanakan pada ${b.invitation.wedding_date}. Cek jadwal & lokasi Google Maps di panel detail!`,
   },
   3: {
     speaker: "MEMPELAI",
@@ -36,12 +36,12 @@ const CHAPTER_DIALOGS: Record<
   4: {
     speaker: "FOTOGRAFER & BARISTA",
     text: () =>
-      `Silakan nikmati hidangan hangat sambil melihat galeri foto momen bahagia kami di bawah!`,
+      `Silakan nikmati hidangan hangat sambil melihat galeri foto momen bahagia kami!`,
   },
   5: {
     speaker: "MEJA BUKU TAMU",
     text: (_, g) =>
-      `Halo ${g}, pilih karakter avatarmu dan tuliskan konfirmasi kehadiran serta doa restu di bawah ya!`,
+      `Halo ${g}, pilih karakter avatarmu dan tuliskan konfirmasi kehadiran serta doa restu ya!`,
   },
   6: {
     speaker: "ROYAL TREASURY",
@@ -60,11 +60,11 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const animStateRef = useRef({
     tick: 0,
-    coupleY: 96,
-    petals: Array.from({ length: 14 }, (_, i) => ({
+    coupleY: 144,
+    petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 37) % 240,
-      y: (i * 29) % 140,
-      v: 0.2 + (i % 4) * 0.08,
+      y: (i * 41) % 220,
+      v: 0.22 + (i % 4) * 0.08,
       p: i,
     })),
   });
@@ -81,7 +81,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     if (!ctx) return;
 
     ctx.imageSmoothingEnabled = false;
-    const S = 4; // 960x680 framebuffer for 240x170 logical world (240x160 pure venue + dialog apron)
+    const S = 4; // 960x1040 framebuffer for 240x260 vertical logical world
     let animId = 0;
     const state = animStateRef.current;
 
@@ -145,31 +145,29 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       if (!ctx) return;
       state.tick++;
       const tick = state.tick;
-      ctx.fillStyle = "#121521";
-      ctx.fillRect(0, 0, 960, 680);
+      ctx.clearRect(0, 0, 960, 1040);
 
       const inv = bundle.invitation;
       const style = inv.attire_style === "modern" ? "modern" : "adat";
 
-      // 1. Pure Single-Piece HD Venue Background (240x160 logical -> 960x640 HD)
-      // No artificial floor tile grid or overlapping buildings!
+      // 1. Full-Bleed Vertical 960x1040 (240x260 logical) HD Venue Background
       spr(inv.venue_bg, 0, 0);
 
-      // 2. Chapter-Specific Characters & Courtyard Props placed harmoniously on the venue's native courtyard (y=62..108)
+      // 2. Chapter-Specific Characters & Courtyard Props in the vertical courtyard (y=80..186)
       const walkFrame = Math.floor(tick / 9);
       const petFrame = Math.floor(tick / 14);
       const targetY =
         chapter === 0
-          ? 88
+          ? 148
           : chapter === 1
-          ? 68
+          ? 84
           : chapter === 2
-          ? 76
+          ? 106
           : chapter === 3
-          ? 80
+          ? 118
           : chapter === 4
-          ? 82
-          : 84;
+          ? 124
+          : 122;
       const dy = targetY - state.coupleY;
       state.coupleY += dy * 0.08;
       const coupleY = state.coupleY;
@@ -178,60 +176,66 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       const cFrame = isMoving ? walkFrame : 0;
 
       if (chapter === 0 || chapter === 1) {
-        // Chapter 1: Parents flanking the venue stage steps, MC & Usher in courtyard
-        spr("guest_grandma_kebaya", 76, 66);
-        spr("guest_grandpa_peci", 148, 64);
-        spr("crew_emcee", 44, 86);
-        spr("crew_usher", 180, 92);
+        // Chapter 1: Parents flanking stage steps, Rose Pillars, MC & Usher in vertical courtyard
+        spr("guest_grandma_kebaya", 72, 80);
+        spr("guest_grandpa_peci", 152, 78);
+        spr("rose_pillar", 64, 122);
+        spr("rose_pillar", 164, 122);
+        spr("crew_emcee", 42, 114);
+        spr("crew_usher", 180, 148);
       } else if (chapter === 2) {
-        // Chapter 2: Musicians & Coordinator in the venue courtyard flanks
-        spr("seating_chart_easel", 42, 92);
-        spr("crew_coordinator_hijab", 58, 86);
+        // Chapter 2: Musicians, Benches & Coordinator along vertical courtyard flanks
+        spr("wooden_aisle_bench", 38, 108);
+        spr("wooden_aisle_bench", 158, 108);
+        spr("seating_chart_easel", 42, 152);
+        spr("crew_coordinator_hijab", 60, 148);
         spr(
           inv.music_theme === "gamelan" ? "gamelan_gong" : "vintage_gramophone",
-          162,
-          82
+          160,
+          144
         );
         spr(
           inv.music_theme === "gamelan" ? "musician_angklung" : "musician_violin",
           182,
-          86
+          148
         );
       } else if (chapter === 3) {
-        // Chapter 3: Romantic Courtyard Lounge & Singer
-        spr("rattan_lounge_chair", 44, 88);
-        spr("vintage_gramophone", 64, 92);
-        spr("crew_singer_kebaya", 168, 86);
+        // Chapter 3: Romantic Courtyard Lounge, Gramophone, Orchid Planters & Singer
+        spr("rattan_lounge_chair", 42, 124);
+        spr("vintage_gramophone", 64, 154);
+        spr("orchid_planter", 168, 156);
+        spr("crew_singer_kebaya", 166, 122);
       } else if (chapter === 4) {
-        // Chapter 4: Prewedding Photographer, Videographer, 3-Tier Cake & Barista on courtyard flanks
-        spr("cake_3tier", 46, 78);
-        spr("crew_chef", 32, 84);
-        spr("crew_photographer", 74, 88);
-        spr("crew_videographer", 150, 88);
-        spr("tea_cart", 174, 92);
-        spr("crew_barista", 190, 84);
+        // Chapter 4: Prewedding Photographer, Videographer, 3-Tier Cake, Buffet & Barista
+        spr("cake_3tier", 44, 116);
+        spr("crew_chef", 32, 148);
+        spr("crew_photographer", 74, 134);
+        spr("crew_videographer", 150, 134);
+        spr("tea_cart", 172, 152);
+        spr("crew_barista", 188, 124);
       } else if (chapter === 5 || chapter === 6) {
         // Chapter 5 & 6: Guestbook Desk on left flank, Royal Gift Chest & Angpao Box on right flank, Guests in courtyard
-        spr("guestbook_desk", 34, 88);
-        spr("crew_usher", 42, 68);
-        spr("angpao_box", 158, 96);
+        spr("guestbook_desk", 34, 126);
+        spr("crew_usher", 42, 104);
+        spr("batik_favor_table", 158, 116);
+        spr("angpao_box", 156, 158);
         spr(
           isChestOpen ? "gift_chest_open" : "gift_chest_closed",
           178,
-          92
+          154
         );
         if (isChestOpen) {
-          spr("fx_sparkle", 184, 80);
-          spr("fx_confetti", 174, 76);
+          spr("fx_sparkle", 184, 142);
+          spr("fx_confetti", 174, 138);
         }
         const rsvpList = bundle.rsvps.slice(0, 6);
         const slots = [
-          [66, 94],
-          [82, 100],
-          [142, 100],
-          [56, 74],
-          [162, 72],
-          [154, 94],
+          [56, 162],
+          [80, 168],
+          [140, 168],
+          [66, 128],
+          [144, 128],
+          [108, 174],
         ];
         rsvpList.forEach((r, idx) => {
           const [gx, gy] = slots[idx % slots.length];
@@ -244,13 +248,13 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         });
       }
 
-      // 3. Draw Groom, Bride & Companion Pet in center of the venue's native courtyard
+      // 3. Draw Groom, Bride & Companion Pet in center of the vertical courtyard
       spr(`groom_${style}_${walkDir}`, 101, coupleY, cFrame);
       spr(`bride_${style}_${walkDir}`, 121, coupleY, cFrame);
       spr(
         inv.companion_pet || "pet_bunny_ringbearer",
         111,
-        coupleY + 26,
+        coupleY + 28,
         petFrame
       );
       spr(
@@ -259,11 +263,11 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         coupleY - 14 + Math.sin(tick / 10) * 1.5
       );
 
-      // 4. Falling Rose Petals & Sparkles
+      // 4. Falling Rose Petals & Sparkles across vertical courtyard
       state.petals.forEach((p) => {
         p.y += p.v;
         p.p += 0.04;
-        if (p.y > 125) {
+        if (p.y > 205) {
           p.y = -8;
           p.x = (p.x + 47) % 240;
         }
@@ -274,36 +278,36 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         );
       });
 
-      // 5. RPG Dialog Frame at bottom apron of canvas (3-slice crisp pixel corners at x=8, y=124, w=224, h=44)
+      // 5. RPG Dialog Frame at bottom of vertical canvas (3-slice crisp pixel corners at x=10, y=208, w=220, h=44)
       const dlg = CHAPTER_DIALOGS[chapter] || CHAPTER_DIALOGS[1];
       const dlgImg = ensureImg("frame_dialog");
       if (dlgImg && dlgImg.naturalWidth) {
         const capSrc = 64;
         const capDst = 16 * S;
         const midSrc = dlgImg.naturalWidth - capSrc * 2;
-        const midDst = (224 - 32) * S;
+        const midDst = (220 - 32) * S;
         const hSrc = dlgImg.naturalHeight;
         const hDst = 44 * S;
-        ctx.drawImage(dlgImg, 0, 0, capSrc, hSrc, 8 * S, 124 * S, capDst, hDst);
-        ctx.drawImage(dlgImg, capSrc, 0, midSrc, hSrc, 24 * S, 124 * S, midDst, hDst);
+        ctx.drawImage(dlgImg, 0, 0, capSrc, hSrc, 10 * S, 208 * S, capDst, hDst);
+        ctx.drawImage(dlgImg, capSrc, 0, midSrc, hSrc, 26 * S, 208 * S, midDst, hDst);
         ctx.drawImage(
           dlgImg,
           dlgImg.naturalWidth - capSrc,
           0,
           capSrc,
           hSrc,
-          216 * S,
-          124 * S,
+          214 * S,
+          208 * S,
           capDst,
           hDst
         );
       } else {
-        spr("frame_dialog", 52, 124);
+        spr("frame_dialog", 52, 208);
       }
       ctx.save();
       ctx.font = `${5.8 * S}px "Press Start 2P", monospace`;
       ctx.fillStyle = "#7a1f2b";
-      ctx.fillText(dlg.speaker, 20 * S, 136 * S);
+      ctx.fillText(dlg.speaker, 22 * S, 220 * S);
       ctx.font = `600 ${6.8 * S}px "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = "#2d2016";
       const words = dlg.text(bundle, guestName).split(/\s+/);
@@ -311,7 +315,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       let cur = "";
       for (const w of words) {
         const next = cur ? `${cur} ${w}` : w;
-        if (next.length > 52 && lines.length < 2) {
+        if (next.length > 50 && lines.length < 2) {
           lines.push(cur);
           cur = w;
         } else {
@@ -320,12 +324,12 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       }
       if (cur) lines.push(cur);
       lines.slice(0, 2).forEach((ln, idx) => {
-        ctx?.fillText(ln, 20 * S, (147 + idx * 9) * S);
+        ctx?.fillText(ln, 22 * S, (231 + idx * 9) * S);
       });
       ctx.restore();
 
       if (tick % 30 < 18) {
-        spr("arrow_next", 214, 154);
+        spr("arrow_next", 212, 238);
       }
 
       animId = requestAnimationFrame(renderFrame);
@@ -341,7 +345,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     <canvas
       ref={canvasRef}
       width={960}
-      height={680}
+      height={1040}
       className="rpg-diorama-canvas"
       aria-label="2.5D RPG Wedding Diorama"
     />
