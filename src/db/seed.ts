@@ -190,9 +190,19 @@ export const DEMO_BUNDLE: InvitationBundle = {
 };
 
 export async function seedDemoData(
-  db: Client
+  db: Client,
+  force = false
 ): Promise<{ userId: string; invitationId: string; slug: string }> {
   const inv = DEMO_BUNDLE.invitation;
+  if (!force) {
+    const existing = await db.execute({
+      sql: "SELECT id FROM invitations WHERE id = ? LIMIT 1",
+      args: [inv.id],
+    });
+    if (existing.rows.length > 0) {
+      return { userId: inv.user_id, invitationId: inv.id, slug: inv.slug };
+    }
+  }
   await db.execute({
     sql: `INSERT OR IGNORE INTO users (id, email, password_hash, name, role, created_at)
           VALUES (?, ?, ?, ?, ?, ?)`,

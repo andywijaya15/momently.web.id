@@ -12,7 +12,13 @@ export type RouteTarget =
 export function resolveRoute(hostname: string, pathname: string): RouteTarget {
   const host = hostname.toLowerCase().split(":")[0];
 
-  // 1. Subdomain routing on *.momently.web.id
+  // 1. Explicit path routing (/u/:slug) always wins even on app.momently.web.id
+  if (pathname.startsWith("/u/")) {
+    const slug = pathname.slice(3).split("/")[0].trim().toLowerCase();
+    if (slug) return { page: "invitation", slug };
+  }
+
+  // 2. Subdomain routing on *.momently.web.id
   if (host.endsWith(".momently.web.id")) {
     const sub = host.slice(0, -".momently.web.id".length);
     if (sub === "app" || sub === "admin") {
@@ -21,12 +27,6 @@ export function resolveRoute(hostname: string, pathname: string): RouteTarget {
     if (sub && sub !== "www" && !RESERVED_SLUGS.has(sub)) {
       return { page: "invitation", slug: sub };
     }
-  }
-
-  // 2. Path routing (/u/:slug, /dashboard)
-  if (pathname.startsWith("/u/")) {
-    const slug = pathname.slice(3).split("/")[0].trim().toLowerCase();
-    if (slug) return { page: "invitation", slug };
   }
 
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/auth")) {

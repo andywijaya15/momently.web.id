@@ -120,4 +120,114 @@ describe("Hono API & Review Focus security checks", () => {
     expect(body.rsvp.avatar_key).toBe("guest_man_batik");
     expect(body.rsvp.guest_name).not.toContain("<script>");
   });
+
+  it("persists child arrays on POST /api/invitations without PK collision from demo IDs, sanitizes javascript: URLs, and hides guests PII on public endpoint", async () => {
+    const reg = await app.request("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "couple@test.id", password: "password123", name: "Couple" }),
+    });
+    const cookie = reg.headers.get("set-cookie")!;
+
+    const createRes = await app.request("/api/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        slug: "dharma-sari",
+        status: "published",
+        groom_name: "Dharma",
+        groom_nickname: "Dharma",
+        bride_name: "Sari",
+        bride_nickname: "Sari",
+        wedding_date: "2026-12-20",
+        livestream_url: "javascript:alert(1)",
+        events: [
+          {
+            id: "evt-demo-1",
+            type: "akad",
+            title: "Akad Nikah",
+            date: "Sabtu, 20 Des 2026",
+            start_time: "08:00",
+            end_time: "10:00",
+            venue_name: "Pendopo Agung",
+            venue_address: "Yogyakarta",
+            map_url: "javascript:evil()",
+          },
+        ],
+        love_stories: [
+          {
+            id: "sty-demo-1",
+            year: "2022",
+            title: "Pertemuan",
+            description: "Bertemu di kampus",
+            scene_bg: "venue_tea_garden",
+          },
+        ],
+        gallery_photos: [
+          {
+            id: "gal-demo-1",
+            url: "https://images.unsplash.com/photo-1519741497674-611481863552",
+            caption: "Prewedding",
+          },
+        ],
+        gift_accounts: [
+          {
+            id: "gift-demo-1",
+            bank_name: "BCA",
+            account_number: "99887766",
+            account_holder: "Dharma",
+            qris_url: "data:text/html,<script>alert(1)</script>",
+          },
+        ],
+        guests: [
+          {
+            id: "gst-demo-1",
+            name: "Bapak Santoso",
+            phone: "628123456789",
+            group_name: "VIP",
+            guest_code: "VIP-01",
+          },
+        ],
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    expect(created.invitation.status).toBe("published");
+    expect(created.invitation.livestream_url).toBe("");
+    expect(created.events[0].map_url).toBe("");
+    expect(created.events[0].id).not.toBe("evt-demo-1");
+    expect(created.love_stories.length).toBe(1);
+    expect(created.gallery_photos.length).toBe(1);
+    expect(created.gift_accounts.length).toBe(1);
+    expect(created.gift_accounts[0].qris_url).toBeNull();
+    expect(created.guests.length).toBe(1);
+
+    // Public endpoint must return 200 (since status="published") AND omit private guests list & user_id
+    const pubRes = await app.request("/api/public/invitations/dharma-sari");
+    expect(pubRes.status).toBe(200);
+    const pubData = await pubRes.json();
+    expect(pubData.guests).toEqual([]);
+    expect(pubData.invitation.user_id).toBe("");
+  });
+
+  it("enforces rate limiting (429) on public RSVP endpoint", async () => {
+    let lastStatus = 201;
+    for (let i = 0; i < 8; i++) {
+      const res = await app.request("/api/public/invitations/raka-nadya/rsvp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "203.0.113.77",
+        },
+        body: JSON.stringify({
+          guest_name: `Tamu ${i}`,
+          attendance: "hadir",
+          pax: 1,
+          message: "Selamat!",
+        }),
+      });
+      lastStatus = res.status;
+    }
+    expect(lastStatus).toBe(429);
+  });
 });

@@ -8,20 +8,29 @@ export interface Env {
   ASSETS?: { fetch: (req: Request) => Promise<Response> };
 }
 
-let initialized = false;
+let initPromise: Promise<ReturnType<typeof createApiApp>> | null = null;
+
+function getOrInitApi(env: Env): Promise<ReturnType<typeof createApiApp>> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const db = createDbClient(env);
+      await initSchema(db);
+      await seedDemoData(db, false);
+      return createApiApp(db);
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      const db = createDbClient(env);
-      if (!initialized) {
-        await initSchema(db);
-        await seedDemoData(db);
-        initialized = true;
-      }
-      const api = createApiApp(db);
+      const api = await getOrInitApi(env);
       return api.fetch(request);
     }
 

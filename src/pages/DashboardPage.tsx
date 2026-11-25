@@ -20,6 +20,21 @@ export interface DashboardPageProps {
   onNavigate: (path: string) => void;
 }
 
+export function buildPublicInvitationUrl(
+  slug: string,
+  guestName?: string,
+  hostname = typeof window !== "undefined" ? window.location.hostname : "localhost",
+  origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:5173"
+): string {
+  const cleanHost = hostname.toLowerCase().split(":")[0];
+  const isProdDomain =
+    cleanHost === "momently.web.id" || cleanHost.endsWith(".momently.web.id");
+  const base = isProdDomain
+    ? `https://${slug}.momently.web.id`
+    : `${origin}/u/${slug}`;
+  return guestName ? `${base}?to=${encodeURIComponent(guestName)}` : base;
+}
+
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [user, setUser] = useState<UserRecord | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
@@ -33,11 +48,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [newGuestName, setNewGuestName] = useState("");
 
+  const loadUserInvitation = async () => {
+    try {
+      const listRes = await fetch("/api/invitations");
+      if (!listRes.ok) return;
+      const listData = await listRes.json();
+      const first = listData?.invitations?.[0];
+      if (first?.id) {
+        const detailRes = await fetch(`/api/invitations/${first.id}`);
+        if (detailRes.ok) {
+          const fullBundle = (await detailRes.json()) as InvitationBundle;
+          setBundle(fullBundle);
+        }
+      }
+    } catch {
+      // ignore offline/demo errors
+    }
+  };
+
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((d) => {
-        if (d?.user) setUser(d.user);
+        if (d?.user) {
+          setUser(d.user);
+          loadUserInvitation();
+        }
       })
       .catch(() => {});
   }, []);
@@ -59,9 +95,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         return;
       }
       setUser(data.user);
+      await loadUserInvitation();
     } catch {
       setAuthError("Gagal menghubungi server.");
     }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setUser(null);
+    setBundle(DEMO_BUNDLE);
+    setSaveMessage(null);
   };
 
   const updateInv = (patch: Partial<InvitationBundle["invitation"]>) => {
@@ -94,14 +138,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       );
       if (res.ok) {
         const saved = (await res.json()) as InvitationBundle;
-        if (!isDemo) {
-          await fetch(`/api/invitations/${saved.invitation.id}/publish`, {
-            method: "POST",
-          });
-        }
         setBundle(saved);
         setSaveMessage(
-          `✔ Tersimpan di Turso DB! Link publik: /u/${saved.invitation.slug}`
+          `✔ Tersimpan & Dipublikasikan di Turso DB! Link publik: ${buildPublicInvitationUrl(
+            saved.invitation.slug
+          )}`
         );
       } else {
         const err = await res.json().catch(() => ({}));
@@ -133,12 +174,36 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     setNewGuestName("");
   };
 
+  const handleDeleteGuest = (guestId: string) => {
+    setBundle((prev) => ({
+      ...prev,
+      guests: prev.guests.filter((g) => g.id !== guestId),
+    }));
+  };
+
+  const handleDeleteRsvp = async (rsvpId: string) => {
+    const invId = bundle.invitation.id;
+    if (invId !== "inv-demo-raka-nadya") {
+      await fetch(`/api/invitations/${invId}/rsvps/${rsvpId}`, {
+        method: "DELETE",
+      }).catch(() => {});
+    }
+    setBundle((prev) => ({
+      ...prev,
+      rsvps: prev.rsvps.filter((r) => r.id !== rsvpId),
+    }));
+  };
+
   const inv = bundle.invitation;
 
   return (
     <div className="site-container">
       <header className="site-navbar">
-        <div className="site-brand" onClick={() => onNavigate("/")} style={{ cursor: "pointer" }}>
+        <div
+          className="site-brand"
+          onClick={() => onNavigate("/")}
+          style={{ cursor: "pointer" }}
+        >
           <img
             src={getAssetMeta("icon_rings").png}
             alt=""
@@ -146,11 +211,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           />
           <span>MOMENTLY STUDIO</span>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
           {user && (
-            <span style={{ fontSize: "12.5px", color: "var(--gold)" }}>
-              👤 {user.name} ({user.email})
-            </span>
+            <>
+              <span style={{ fontSize: "12.5px", color: "var(--gold)" }}>
+                👤 {user.name} ({user.email})
+              </span>
+              <button
+                type="button"
+                className="preset-pill"
+                onClick={handleLogout}
+              >
+                Keluar
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -408,13 +482,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="form-group">
-                <label>Orang Tua Mempelai Pria</label>
-                <input
-                  type="text"
-                  value={inv.groom_parents}
-                  onChange={(e) => updateInv({ groom_parents: e.target.value })}
-                  className="form-input"
-                />
+                <label>Orang Tua &amp; Instagram Mempelai Pria</label>
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "8px" }}>
+                  <input
+                    type="text"
+                    value={inv.groom_parents}
+                    onChange={(e) => updateInv({ groom_parents: e.target.value })}
+                    className="form-input"
+                  />
+                  <input
+                    type="text"
+                    placeholder="@instagram"
+                    value={inv.groom_instagram}
+                    onChange={(e) => updateInv({ groom_instagram: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
               </div>
 
               <div className="form-group">
@@ -438,13 +521,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="form-group">
-                <label>Orang Tua Mempelai Wanita</label>
-                <input
-                  type="text"
-                  value={inv.bride_parents}
-                  onChange={(e) => updateInv({ bride_parents: e.target.value })}
-                  className="form-input"
-                />
+                <label>Orang Tua &amp; Instagram Mempelai Wanita</label>
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "8px" }}>
+                  <input
+                    type="text"
+                    value={inv.bride_parents}
+                    onChange={(e) => updateInv({ bride_parents: e.target.value })}
+                    className="form-input"
+                  />
+                  <input
+                    type="text"
+                    placeholder="@instagram"
+                    value={inv.bride_instagram}
+                    onChange={(e) => updateInv({ bride_instagram: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
               </div>
 
               <div className="form-group">
@@ -464,6 +556,95 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   />
                 </div>
               </div>
+
+              <div className="form-group">
+                <label>Daftar Rangkaian Acara (Akad / Resepsi)</label>
+                {bundle.events.map((ev, idx) => (
+                  <div
+                    key={ev.id}
+                    style={{
+                      background: "#101420",
+                      border: "1px solid #323c59",
+                      borderRadius: "8px",
+                      padding: "10px",
+                      marginBottom: "8px",
+                      display: "grid",
+                      gap: "6px",
+                    }}
+                  >
+                    <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "6px" }}>
+                      <input
+                        type="text"
+                        placeholder="Nama Acara"
+                        value={ev.title}
+                        onChange={(e) => {
+                          const next = [...bundle.events];
+                          next[idx] = { ...ev, title: e.target.value };
+                          setBundle({ ...bundle, events: next });
+                        }}
+                        className="form-input"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Mulai (08:30 WIB)"
+                        value={ev.start_time}
+                        onChange={(e) => {
+                          const next = [...bundle.events];
+                          next[idx] = { ...ev, start_time: e.target.value };
+                          setBundle({ ...bundle, events: next });
+                        }}
+                        className="form-input"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Selesai (10:30 WIB)"
+                        value={ev.end_time}
+                        onChange={(e) => {
+                          const next = [...bundle.events];
+                          next[idx] = { ...ev, end_time: e.target.value };
+                          setBundle({ ...bundle, events: next });
+                        }}
+                        className="form-input"
+                      />
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+                      <input
+                        type="text"
+                        placeholder="Nama Venue"
+                        value={ev.venue_name}
+                        onChange={(e) => {
+                          const next = [...bundle.events];
+                          next[idx] = { ...ev, venue_name: e.target.value };
+                          setBundle({ ...bundle, events: next });
+                        }}
+                        className="form-input"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Link Google Maps"
+                        value={ev.map_url}
+                        onChange={(e) => {
+                          const next = [...bundle.events];
+                          next[idx] = { ...ev, map_url: e.target.value };
+                          setBundle({ ...bundle, events: next });
+                        }}
+                        className="form-input"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Alamat Lengkap"
+                      value={ev.address}
+                      onChange={(e) => {
+                        const next = [...bundle.events];
+                        next[idx] = { ...ev, address: e.target.value };
+                        setBundle({ ...bundle, events: next });
+                      }}
+                      className="form-input"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -480,7 +661,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="form-group">
-                <label>Rekening Amplop Digital Utama</label>
+                <label>Timeline Kisah Cinta (Babak 3)</label>
+                {bundle.love_stories.map((st, idx) => (
+                  <div
+                    key={st.id}
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1.5fr 2fr",
+                      gap: "6px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <input
+                      type="text"
+                      placeholder="Tahun/Bulan"
+                      value={st.period}
+                      onChange={(e) => {
+                        const next = [...bundle.love_stories];
+                        next[idx] = { ...st, period: e.target.value };
+                        setBundle({ ...bundle, love_stories: next });
+                      }}
+                      className="form-input"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Judul Momen"
+                      value={st.title}
+                      onChange={(e) => {
+                        const next = [...bundle.love_stories];
+                        next[idx] = { ...st, title: e.target.value };
+                        setBundle({ ...bundle, love_stories: next });
+                      }}
+                      className="form-input"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Cerita singkat"
+                      value={st.story}
+                      onChange={(e) => {
+                        const next = [...bundle.love_stories];
+                        next[idx] = { ...st, story: e.target.value };
+                        setBundle({ ...bundle, love_stories: next });
+                      }}
+                      className="form-input"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="form-group">
+                <label>Rekening Amplop Digital &amp; Alamat Kado (Babak 6)</label>
                 {bundle.gift_accounts.map((g, idx) => (
                   <div
                     key={g.id}
@@ -549,11 +779,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "18px" }}>
                 {bundle.guests.map((gst) => {
-                  const shareLink = `${
-                    typeof window !== "undefined" ? window.location.origin : ""
-                  }/u/${inv.slug}?to=${encodeURIComponent(gst.name)}`;
+                  const shareLink = buildPublicInvitationUrl(inv.slug, gst.name);
                   return (
                     <div
                       key={gst.id}
@@ -576,20 +804,64 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                           {shareLink}
                         </div>
                       </div>
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(
-                          `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${inv.groom_nickname} & ${inv.bride_nickname}: ${shareLink}`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="preset-pill active"
-                      >
-                        📲 Kirim WA
-                      </a>
+                      <div style={{ display: "flex", gap: "6px" }}>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(
+                            `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${inv.groom_nickname} & ${inv.bride_nickname}: ${shareLink}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="preset-pill active"
+                        >
+                          📲 Kirim WA
+                        </a>
+                        <button
+                          type="button"
+                          className="preset-pill"
+                          onClick={() => handleDeleteGuest(gst.id)}
+                          aria-label={`Hapus ${gst.name}`}
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
+
+              {bundle.rsvps.length > 0 && (
+                <div className="form-group">
+                  <label>Moderasi Ucapan &amp; RSVP Masuk ({bundle.rsvps.length})</label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    {bundle.rsvps.map((r) => (
+                      <div
+                        key={r.id}
+                        style={{
+                          background: "#101420",
+                          border: "1px solid #323c59",
+                          borderRadius: "8px",
+                          padding: "8px 10px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          fontSize: "12px",
+                        }}
+                      >
+                        <span>
+                          <strong>{r.guest_name}</strong> ({r.attendance}, {r.pax} pax): “{r.message}”
+                        </span>
+                        <button
+                          type="button"
+                          className="preset-pill"
+                          onClick={() => handleDeleteRsvp(r.id)}
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

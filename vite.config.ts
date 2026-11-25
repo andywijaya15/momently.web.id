@@ -7,12 +7,37 @@ function momentlyDevAndAssetsPlugin(): Plugin {
   return {
     name: "momently-dev-and-assets",
     configureServer(server) {
+      let apiPromise: Promise<{ fetch: (req: Request) => Promise<Response> }> | null = null;
+
+      async function getDevApi() {
+        if (!apiPromise) {
+          apiPromise = (async () => {
+            const { createDbClient, initSchema } = await import("./src/db/client");
+            const { seedDemoData } = await import("./src/db/seed");
+            const { createApiApp } = await import("./src/server/api");
+            const db = createDbClient({
+              TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL || "file:local.db",
+              TURSO_AUTH_TOKEN: process.env.TURSO_AUTH_TOKEN,
+            });
+            await initSchema(db);
+            await seedDemoData(db, false);
+            return createApiApp(db);
+          })();
+        }
+        return apiPromise;
+      }
+
       server.middlewares.use(async (req, res, next) => {
         const url = req.url || "/";
         if (url.startsWith("/assets/")) {
+          const assetsRoot = path.resolve(process.cwd(), "assets");
           const rel = decodeURIComponent(url.slice("/assets/".length).split("?")[0]);
-          const filePath = path.resolve(process.cwd(), "assets", rel);
-          if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+          const filePath = path.resolve(assetsRoot, rel);
+          if (
+            filePath.startsWith(assetsRoot + path.sep) &&
+            fs.existsSync(filePath) &&
+            fs.statSync(filePath).isFile()
+          ) {
             res.setHeader(
               "Content-Type",
               filePath.endsWith(".json") ? "application/json" : "image/png"
@@ -21,6 +46,36 @@ function momentlyDevAndAssetsPlugin(): Plugin {
             return;
           }
         }
+
+        if (url.startsWith("/api/")) {
+          try {
+            const api = await getDevApi();
+            const chunks: Buffer[] = [];
+            for await (const chunk of req) {
+              chunks.push(Buffer.from(chunk));
+            }
+            const bodyBuf = Buffer.concat(chunks);
+            const fullUrl = `http://${req.headers.host || "localhost:5173"}${url}`;
+            const webReq = new Request(fullUrl, {
+              method: req.method || "GET",
+              headers: req.headers as Record<string, string>,
+              body:
+                req.method && !["GET", "HEAD"].includes(req.method) && bodyBuf.length > 0
+                  ? bodyBuf
+                  : undefined,
+            });
+            const webRes = await api.fetch(webReq);
+            res.statusCode = webRes.status;
+            webRes.headers.forEach((v, k) => res.setHeader(k, v));
+            const outBuf = Buffer.from(await webRes.arrayBuffer());
+            res.end(outBuf);
+            return;
+          } catch (err) {
+            next(err);
+            return;
+          }
+        }
+
         next();
       });
     },
@@ -44,6 +99,6 @@ export default defineConfig({
   plugins: [react(), momentlyDevAndAssetsPlugin()],
   build: {
     outDir: "dist",
-    emptyOutDir: false,
+    emptyOutDir: true,
   },
 });

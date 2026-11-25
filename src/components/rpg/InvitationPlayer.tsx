@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { RpgDioramaCanvas } from "./RpgDioramaCanvas";
 import { GUEST_AVATAR_OPTIONS, getAssetMeta } from "../../lib/assets";
 import { sharedMusicBox } from "../../lib/audio";
+import { sanitizeSafeUrl } from "../../server/slug";
 import type { GuestAvatarKey, InvitationBundle, RsvpItem } from "../../types";
 
 export interface InvitationPlayerProps {
@@ -45,7 +46,22 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const [avatarKey, setAvatarKey] = useState<GuestAvatarKey>("guest_man_batik");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [localRsvps, setLocalRsvps] = useState<RsvpItem[]>(bundle.rsvps || []);
+
+  useEffect(() => {
+    setLocalRsvps(bundle.rsvps || []);
+  }, [bundle.rsvps]);
+
+  useEffect(() => {
+    setRsvpName(guestName);
+  }, [guestName]);
+
+  useEffect(() => {
+    return () => {
+      sharedMusicBox.stop();
+    };
+  }, []);
 
   const inv = bundle.invitation;
 
@@ -72,6 +88,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     e.preventDefault();
     if (!rsvpName.trim()) return;
     setSubmitting(true);
+    setRsvpError(null);
     try {
       const payload = {
         guest_name: rsvpName.trim(),
@@ -90,7 +107,8 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
       };
       setLocalRsvps((prev) => [newEntry, ...prev]);
       setMessage("");
-      setIsChestOpen(true);
+    } catch (err) {
+      setRsvpError(err instanceof Error ? err.message : "Gagal mengirim RSVP.");
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +283,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                   <div className="rpg-event-addr">{ev.address}</div>
                   <div className="rpg-event-actions">
                     <a
-                      href={ev.map_url || "https://maps.google.com"}
+                      href={sanitizeSafeUrl(ev.map_url) || "https://maps.google.com"}
                       target="_blank"
                       rel="noreferrer"
                       className="rpg-action-btn"
@@ -310,14 +328,18 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                   <span>{inv.shuttle_info}</span>
                 </div>
               )}
-              {inv.livestream_url && (
+              {sanitizeSafeUrl(inv.livestream_url) && (
                 <div className="rpg-info-chip">
                   <img
                     src={getAssetMeta("icon_livestream").png}
                     alt=""
                     className="pixel-icon-sm"
                   />
-                  <a href={inv.livestream_url} target="_blank" rel="noreferrer">
+                  <a
+                    href={sanitizeSafeUrl(inv.livestream_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Tonton Siaran Langsung (Livestream)
                   </a>
                 </div>
@@ -433,6 +455,11 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               >
                 {submitting ? "Mengirim..." : "📨 Kirim RSVP & Munculkan Karakter"}
               </button>
+              {rsvpError && (
+                <div style={{ color: "#f87171", fontSize: "12px" }}>
+                  {rsvpError}
+                </div>
+              )}
             </form>
 
             <div className="rpg-wishes-feed">

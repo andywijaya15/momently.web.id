@@ -58,6 +58,16 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const animStateRef = useRef({
+    tick: 0,
+    coupleY: 180,
+    petals: Array.from({ length: 18 }, (_, i) => ({
+      x: (i * 37) % 240,
+      y: (i * 53) % 320,
+      v: 0.25 + (i % 4) * 0.1,
+      p: i,
+    })),
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,8 +83,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     ctx.imageSmoothingEnabled = false;
     const S = 4; // 960x1280 framebuffer for 240x320 logical world
     let animId = 0;
-    let tick = 0;
-    let coupleY = 180;
+    const state = animStateRef.current;
 
     function ensureImg(name: string): HTMLImageElement | null {
       const meta = getAssetMeta(name);
@@ -132,16 +141,10 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       ctx.restore();
     }
 
-    const petals = Array.from({ length: 18 }, (_, i) => ({
-      x: (i * 37) % 240,
-      y: (i * 53) % 320,
-      v: 0.25 + (i % 4) * 0.1,
-      p: i,
-    }));
-
     const renderFrame = () => {
       if (!ctx) return;
-      tick++;
+      state.tick++;
+      const tick = state.tick;
       ctx.clearRect(0, 0, 960, 1280);
 
       const inv = bundle.invitation;
@@ -186,8 +189,11 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           : chapter === 4
           ? 162
           : 174;
-      coupleY += (targetY - coupleY) * 0.08;
-      const isMoving = Math.abs(targetY - coupleY) > 1.5;
+      const dy = targetY - state.coupleY;
+      state.coupleY += dy * 0.08;
+      const coupleY = state.coupleY;
+      const isMoving = Math.abs(dy) > 1.5;
+      const walkDir = isMoving && dy < 0 ? "walk_up" : "walk_down";
       const cFrame = isMoving ? walkFrame : 0;
 
       if (chapter === 1 || chapter === 0) {
@@ -277,8 +283,8 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       }
 
       // 3. Draw Groom, Bride & Companion Pet
-      spr(`groom_${style}_walk_down`, 101, coupleY, cFrame);
-      spr(`bride_${style}_walk_down`, 121, coupleY, cFrame);
+      spr(`groom_${style}_${walkDir}`, 101, coupleY, cFrame);
+      spr(`bride_${style}_${walkDir}`, 121, coupleY, cFrame);
       spr(
         inv.companion_pet || "pet_bunny_ringbearer",
         111,
@@ -292,7 +298,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       );
 
       // 4. Falling Rose Petals & Sparkles
-      petals.forEach((p) => {
+      state.petals.forEach((p) => {
         p.y += p.v;
         p.p += 0.04;
         if (p.y > 265) {
@@ -306,24 +312,40 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         );
       });
 
-      // 5. RPG Dialog Frame at bottom of canvas (x=12, y=262)
+      // 5. RPG Dialog Frame at bottom of canvas (stretched 216x48 box at x=12, y=264)
       const dlg = CHAPTER_DIALOGS[chapter] || CHAPTER_DIALOGS[1];
-      spr("frame_dialog", 52, 266);
+      const dlgImg = ensureImg("frame_dialog");
+      if (dlgImg && dlgImg.naturalWidth) {
+        ctx.drawImage(dlgImg, 12 * S, 264 * S, 216 * S, 50 * S);
+      } else {
+        spr("frame_dialog", 52, 266);
+      }
       ctx.save();
-      ctx.font = `${6.5 * S}px "Press Start 2P", monospace`;
+      ctx.font = `${6 * S}px "Press Start 2P", monospace`;
       ctx.fillStyle = "#7a1f2b";
-      ctx.fillText(dlg.speaker, 60 * S, 279 * S);
-      ctx.font = `600 ${7.5 * S}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillText(dlg.speaker, 24 * S, 277 * S);
+      ctx.font = `600 ${7 * S}px "Plus Jakarta Sans", sans-serif`;
       ctx.fillStyle = "#2d2016";
-      const fullText = dlg.text(bundle, guestName);
-      const line1 = fullText.slice(0, 42);
-      const line2 = fullText.slice(42, 84);
-      ctx.fillText(line1, 60 * S, 291 * S);
-      if (line2) ctx.fillText(line2, 60 * S, 301 * S);
+      const words = dlg.text(bundle, guestName).split(/\s+/);
+      const lines: string[] = [];
+      let cur = "";
+      for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (next.length > 48 && lines.length < 2) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) lines.push(cur);
+      lines.slice(0, 3).forEach((ln, idx) => {
+        ctx?.fillText(ln, 24 * S, (289 + idx * 9.5) * S);
+      });
       ctx.restore();
 
       if (tick % 30 < 18) {
-        spr("arrow_next", 168, 298);
+        spr("arrow_next", 210, 298);
       }
 
       animId = requestAnimationFrame(renderFrame);

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { Client } from "@libsql/client";
+import type { Client, InStatement } from "@libsql/client";
 import {
   getInvitationBundleById,
   getInvitationBundleBySlug,
@@ -16,13 +16,188 @@ import {
   normalizeSlug,
   sanitizeGuestAvatar,
   sanitizePresets,
+  sanitizeSafeUrl,
   stripHtmlTags,
   validateSlug,
 } from "./slug";
-import type { InvitationRecord, UserRecord } from "../types";
+import type { UserRecord } from "../types";
+
+function buildSessionCookie(token: string, reqUrl: string, maxAge = 1209600): string {
+  let parts = `momently_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  try {
+    const u = new URL(reqUrl);
+    if (u.protocol === "https:") {
+      parts += "; Secure";
+    }
+    if (u.hostname === "momently.web.id" || u.hostname.endsWith(".momently.web.id")) {
+      parts += "; Domain=.momently.web.id";
+    }
+  } catch {
+    // ignore URL parse errors in test requests
+  }
+  return parts;
+}
+
+async function saveInvitationChildren(
+  db: Client,
+  invitationId: string,
+  body: Record<string, unknown>,
+  defaultDate: string,
+  seedDefaultEventIfOmitted: boolean
+): Promise<void> {
+  const stmts: InStatement[] = [];
+  const now = new Date().toISOString();
+
+  if (Array.isArray(body.events)) {
+    stmts.push({
+      sql: "DELETE FROM events WHERE invitation_id = ?",
+      args: [invitationId],
+    });
+    body.events.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const e = raw as Record<string, unknown>;
+      stmts.push({
+        sql: `INSERT INTO events (id, invitation_id, title, event_date, start_time, end_time, venue_name, address, map_url, sort_order)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          crypto.randomUUID(),
+          invitationId,
+          stripHtmlTags(e.title || "Acara", 100),
+          stripHtmlTags(e.event_date || e.date || defaultDate, 40),
+          stripHtmlTags(e.start_time || "09:00 WIB", 40),
+          stripHtmlTags(e.end_time || "11:00 WIB", 40),
+          stripHtmlTags(e.venue_name || "Lokasi Acara", 140),
+          stripHtmlTags(e.address || e.venue_address || "", 240),
+          sanitizeSafeUrl(e.map_url, 300),
+          i,
+        ],
+      });
+    });
+  } else if (seedDefaultEventIfOmitted) {
+    stmts.push({
+      sql: `INSERT INTO events (id, invitation_id, title, event_date, start_time, end_time, venue_name, address, map_url, sort_order)
+            VALUES (?, ?, 'Akad / Pemberkatan', ?, '09:00 WIB', '11:00 WIB', 'Venue Utama', 'Indonesia', 'https://maps.google.com', 0)`,
+      args: [crypto.randomUUID(), invitationId, defaultDate],
+    });
+  }
+
+  if (Array.isArray(body.love_stories)) {
+    stmts.push({
+      sql: "DELETE FROM love_stories WHERE invitation_id = ?",
+      args: [invitationId],
+    });
+    body.love_stories.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const s = raw as Record<string, unknown>;
+      stmts.push({
+        sql: `INSERT INTO love_stories (id, invitation_id, period, title, story, sort_order)
+              VALUES (?, ?, ?, ?, ?, ?)`,
+        args: [
+          crypto.randomUUID(),
+          invitationId,
+          stripHtmlTags(s.period || s.year || "2025", 60),
+          stripHtmlTags(s.title || "Momen Spesial", 120),
+          stripHtmlTags(s.story || s.description || "", 500),
+          i,
+        ],
+      });
+    });
+  }
+
+  if (Array.isArray(body.gallery_photos)) {
+    stmts.push({
+      sql: "DELETE FROM gallery_photos WHERE invitation_id = ?",
+      args: [invitationId],
+    });
+    body.gallery_photos.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const p = raw as Record<string, unknown>;
+      stmts.push({
+        sql: `INSERT INTO gallery_photos (id, invitation_id, url, caption, sort_order)
+              VALUES (?, ?, ?, ?, ?)`,
+        args: [
+          crypto.randomUUID(),
+          invitationId,
+          sanitizeSafeUrl(p.url, 300),
+          stripHtmlTags(p.caption || "", 140),
+          i,
+        ],
+      });
+    });
+  }
+
+  if (Array.isArray(body.gift_accounts)) {
+    stmts.push({
+      sql: "DELETE FROM gift_accounts WHERE invitation_id = ?",
+      args: [invitationId],
+    });
+    body.gift_accounts.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const g = raw as Record<string, unknown>;
+      const qris = sanitizeSafeUrl(g.qris_url, 300);
+      stmts.push({
+        sql: `INSERT INTO gift_accounts (id, invitation_id, bank_name, account_number, account_holder, qris_url, shipping_address, sort_order)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          crypto.randomUUID(),
+          invitationId,
+          stripHtmlTags(g.bank_name || "Bank", 60),
+          stripHtmlTags(g.account_number || "", 60),
+          stripHtmlTags(g.account_holder || "", 120),
+          qris || null,
+          g.shipping_address ? stripHtmlTags(g.shipping_address, 240) : null,
+          i,
+        ],
+      });
+    });
+  }
+
+  if (Array.isArray(body.guests)) {
+    stmts.push({
+      sql: "DELETE FROM guests WHERE invitation_id = ?",
+      args: [invitationId],
+    });
+    body.guests.forEach((raw, i) => {
+      if (!raw || typeof raw !== "object") return;
+      const gst = raw as Record<string, unknown>;
+      stmts.push({
+        sql: `INSERT INTO guests (id, invitation_id, name, phone, group_name, guest_code, opened_at, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          crypto.randomUUID(),
+          invitationId,
+          stripHtmlTags(gst.name || "Tamu", 120),
+          stripHtmlTags(gst.phone || "", 30),
+          stripHtmlTags(gst.group_name || "Umum", 60),
+          stripHtmlTags(gst.guest_code || `VIP-${i + 1}`, 30),
+          typeof gst.opened_at === "string" ? gst.opened_at : null,
+          typeof gst.created_at === "string" ? gst.created_at : now,
+        ],
+      });
+    });
+  }
+
+  if (stmts.length > 0) {
+    await db.batch(stmts, "write");
+  }
+}
 
 export function createApiApp(db: Client): Hono {
   const app = new Hono();
+  const rsvpRateBuckets = new Map<string, number[]>();
+
+  function checkRateLimit(key: string, maxRequests = 5, windowMs = 60_000): boolean {
+    const now = Date.now();
+    const prev = rsvpRateBuckets.get(key) || [];
+    const active = prev.filter((t) => now - t < windowMs);
+    if (active.length >= maxRequests) {
+      rsvpRateBuckets.set(key, active);
+      return false;
+    }
+    active.push(now);
+    rsvpRateBuckets.set(key, active);
+    return true;
+  }
 
   async function getAuthUser(cookieHeader?: string | null): Promise<UserRecord | null> {
     const token = extractSessionToken(cookieHeader);
@@ -35,7 +210,7 @@ export function createApiApp(db: Client): Hono {
     const body = await c.req.json().catch(() => ({}));
     const email = String(body.email || "").toLowerCase().trim();
     const password = String(body.password || "");
-    const name = stripHtmlTags(body.name || email.split("@")[0], 80);
+    const name = stripHtmlTags(body.name, 80) || email.split("@")[0] || "Pengantin";
 
     if (!email.includes("@") || password.length < 6) {
       return c.json({ error: "Email valid dan password minimal 6 karakter wajib diisi." }, 400);
@@ -59,10 +234,7 @@ export function createApiApp(db: Client): Hono {
     });
 
     const token = await createSession(db, userId);
-    c.header(
-      "Set-Cookie",
-      `momently_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=1209600`
-    );
+    c.header("Set-Cookie", buildSessionCookie(token, c.req.url));
     return c.json(
       { user: { id: userId, email, name, role: "user", created_at: now } },
       201
@@ -88,10 +260,7 @@ export function createApiApp(db: Client): Hono {
     }
 
     const token = await createSession(db, row.id);
-    c.header(
-      "Set-Cookie",
-      `momently_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=1209600`
-    );
+    c.header("Set-Cookie", buildSessionCookie(token, c.req.url));
     return c.json({
       user: {
         id: row.id,
@@ -112,10 +281,7 @@ export function createApiApp(db: Client): Hono {
         args: [hash],
       });
     }
-    c.header(
-      "Set-Cookie",
-      "momently_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
-    );
+    c.header("Set-Cookie", buildSessionCookie("", c.req.url, 0));
     return c.json({ ok: true });
   });
 
@@ -140,8 +306,8 @@ export function createApiApp(db: Client): Hono {
     const user = await getAuthUser(c.req.header("cookie"));
     if (!user) return c.json({ error: "Unauthorized" }, 401);
 
-    const body = await c.req.json().catch(() => ({}));
-    const slug = normalizeSlug(body.slug || "");
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const slug = normalizeSlug(String(body.slug || ""));
     const slugCheck = validateSlug(slug);
     if (!slugCheck.valid) {
       return c.json({ error: slugCheck.error }, 400);
@@ -158,6 +324,12 @@ export function createApiApp(db: Client): Hono {
     const presets = sanitizePresets(body);
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
+    const status = body.status === "published" ? "published" : "draft";
+    const weddingDate = stripHtmlTags(body.wedding_date || "2026-12-20", 40);
+    const musicUrl = sanitizeSafeUrl(body.music_url, 300);
+    const groomPhoto = sanitizeSafeUrl(body.groom_photo_url, 300);
+    const bridePhoto = sanitizeSafeUrl(body.bride_photo_url, 300);
+    const livestreamUrl = sanitizeSafeUrl(body.livestream_url, 300);
 
     await db.execute({
       sql: `INSERT INTO invitations (
@@ -166,51 +338,44 @@ export function createApiApp(db: Client): Hono {
         bride_name, bride_nickname, bride_parents, bride_instagram, bride_photo_url,
         wedding_date, opening_quote, dress_code, livestream_url, shuttle_info, wheelchair_accessible,
         views_count, published_at, created_at, updated_at
-      ) VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
       args: [
         id,
         user.id,
         slug,
+        status,
         presets.venue_bg,
         presets.attire_style,
         presets.companion_pet,
         presets.music_theme,
-        body.music_url ? stripHtmlTags(body.music_url, 300) : null,
+        musicUrl || null,
         stripHtmlTags(body.groom_name || "Mempelai Pria", 120),
         stripHtmlTags(body.groom_nickname || "Pria", 60),
         stripHtmlTags(body.groom_parents || "", 200),
         stripHtmlTags(body.groom_instagram || "", 80),
-        body.groom_photo_url ? stripHtmlTags(body.groom_photo_url, 300) : null,
+        groomPhoto || null,
         stripHtmlTags(body.bride_name || "Mempelai Wanita", 120),
         stripHtmlTags(body.bride_nickname || "Wanita", 60),
         stripHtmlTags(body.bride_parents || "", 200),
         stripHtmlTags(body.bride_instagram || "", 80),
-        body.bride_photo_url ? stripHtmlTags(body.bride_photo_url, 300) : null,
-        stripHtmlTags(body.wedding_date || "2026-12-20", 40),
+        bridePhoto || null,
+        weddingDate,
         stripHtmlTags(
           body.opening_quote ||
             "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Anda hadir di hari bahagia kami.",
           500
         ),
         stripHtmlTags(body.dress_code || "Batik / Formal", 160),
-        body.livestream_url ? stripHtmlTags(body.livestream_url, 300) : null,
+        livestreamUrl,
         body.shuttle_info ? stripHtmlTags(body.shuttle_info, 240) : null,
         body.wheelchair_accessible === 0 ? 0 : 1,
+        status === "published" ? now : null,
         now,
         now,
       ],
     });
 
-    // Seed default Akad & Resepsi events
-    await db.execute({
-      sql: `INSERT INTO events (id, invitation_id, title, event_date, start_time, end_time, venue_name, address, map_url, sort_order)
-            VALUES (?, ?, 'Akad / Pemberkatan', ?, '09:00 WIB', '11:00 WIB', 'Venue Utama', 'Indonesia', 'https://maps.google.com', 0)`,
-      args: [
-        crypto.randomUUID(),
-        id,
-        stripHtmlTags(body.wedding_date || "2026-12-20", 40),
-      ],
-    });
+    await saveInvitationChildren(db, id, body, weddingDate, true);
 
     const bundle = await getInvitationBundleById(db, id);
     return c.json(bundle, 201);
@@ -239,12 +404,12 @@ export function createApiApp(db: Client): Hono {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    const body = await c.req.json().catch(() => ({}));
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
     const inv = existing.invitation;
 
     let nextSlug = inv.slug;
-    if (body.slug && normalizeSlug(body.slug) !== inv.slug) {
-      const candidate = normalizeSlug(body.slug);
+    if (body.slug && normalizeSlug(String(body.slug)) !== inv.slug) {
+      const candidate = normalizeSlug(String(body.slug));
       const check = validateSlug(candidate);
       if (!check.valid) return c.json({ error: check.error }, 400);
       const dup = await db.execute({
@@ -258,16 +423,17 @@ export function createApiApp(db: Client): Hono {
     }
 
     const presets = sanitizePresets({
-      venue_bg: body.venue_bg ?? inv.venue_bg,
-      attire_style: body.attire_style ?? inv.attire_style,
-      companion_pet: body.companion_pet ?? inv.companion_pet,
-      music_theme: body.music_theme ?? inv.music_theme,
+      venue_bg: (body.venue_bg as typeof inv.venue_bg) ?? inv.venue_bg,
+      attire_style: (body.attire_style as typeof inv.attire_style) ?? inv.attire_style,
+      companion_pet: (body.companion_pet as typeof inv.companion_pet) ?? inv.companion_pet,
+      music_theme: (body.music_theme as typeof inv.music_theme) ?? inv.music_theme,
     });
     const now = new Date().toISOString();
     const nextStatus =
       body.status === "published" || body.status === "draft"
         ? body.status
         : inv.status;
+    const weddingDate = stripHtmlTags(body.wedding_date ?? inv.wedding_date, 40);
 
     await db.execute({
       sql: `UPDATE invitations SET
@@ -285,35 +451,27 @@ export function createApiApp(db: Client): Hono {
         presets.companion_pet,
         presets.music_theme,
         body.music_url !== undefined
-          ? body.music_url
-            ? stripHtmlTags(body.music_url, 300)
-            : null
+          ? sanitizeSafeUrl(body.music_url, 300) || null
           : inv.music_url,
         stripHtmlTags(body.groom_name ?? inv.groom_name, 120),
         stripHtmlTags(body.groom_nickname ?? inv.groom_nickname, 60),
         stripHtmlTags(body.groom_parents ?? inv.groom_parents, 200),
         stripHtmlTags(body.groom_instagram ?? inv.groom_instagram, 80),
         body.groom_photo_url !== undefined
-          ? body.groom_photo_url
-            ? stripHtmlTags(body.groom_photo_url, 300)
-            : null
+          ? sanitizeSafeUrl(body.groom_photo_url, 300) || null
           : inv.groom_photo_url,
         stripHtmlTags(body.bride_name ?? inv.bride_name, 120),
         stripHtmlTags(body.bride_nickname ?? inv.bride_nickname, 60),
         stripHtmlTags(body.bride_parents ?? inv.bride_parents, 200),
         stripHtmlTags(body.bride_instagram ?? inv.bride_instagram, 80),
         body.bride_photo_url !== undefined
-          ? body.bride_photo_url
-            ? stripHtmlTags(body.bride_photo_url, 300)
-            : null
+          ? sanitizeSafeUrl(body.bride_photo_url, 300) || null
           : inv.bride_photo_url,
-        stripHtmlTags(body.wedding_date ?? inv.wedding_date, 40),
+        weddingDate,
         stripHtmlTags(body.opening_quote ?? inv.opening_quote, 500),
         stripHtmlTags(body.dress_code ?? inv.dress_code, 160),
         body.livestream_url !== undefined
-          ? body.livestream_url
-            ? stripHtmlTags(body.livestream_url, 300)
-            : null
+          ? sanitizeSafeUrl(body.livestream_url, 300)
           : inv.livestream_url,
         body.shuttle_info !== undefined
           ? body.shuttle_info
@@ -331,107 +489,7 @@ export function createApiApp(db: Client): Hono {
       ],
     });
 
-    if (Array.isArray(body.events)) {
-      await db.execute({ sql: "DELETE FROM events WHERE invitation_id = ?", args: [id] });
-      for (let i = 0; i < body.events.length; i++) {
-        const e = body.events[i];
-        await db.execute({
-          sql: `INSERT INTO events (id, invitation_id, title, event_date, start_time, end_time, venue_name, address, map_url, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [
-            e.id || crypto.randomUUID(),
-            id,
-            stripHtmlTags(e.title || "Acara", 100),
-            stripHtmlTags(e.event_date || inv.wedding_date, 40),
-            stripHtmlTags(e.start_time || "09:00 WIB", 40),
-            stripHtmlTags(e.end_time || "11:00 WIB", 40),
-            stripHtmlTags(e.venue_name || "Lokasi Acara", 140),
-            stripHtmlTags(e.address || "", 240),
-            stripHtmlTags(e.map_url || "https://maps.google.com", 300),
-            i,
-          ],
-        });
-      }
-    }
-
-    if (Array.isArray(body.love_stories)) {
-      await db.execute({ sql: "DELETE FROM love_stories WHERE invitation_id = ?", args: [id] });
-      for (let i = 0; i < body.love_stories.length; i++) {
-        const s = body.love_stories[i];
-        await db.execute({
-          sql: `INSERT INTO love_stories (id, invitation_id, period, title, story, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [
-            s.id || crypto.randomUUID(),
-            id,
-            stripHtmlTags(s.period || "2025", 60),
-            stripHtmlTags(s.title || "Momen Spesial", 120),
-            stripHtmlTags(s.story || "", 500),
-            i,
-          ],
-        });
-      }
-    }
-
-    if (Array.isArray(body.gallery_photos)) {
-      await db.execute({ sql: "DELETE FROM gallery_photos WHERE invitation_id = ?", args: [id] });
-      for (let i = 0; i < body.gallery_photos.length; i++) {
-        const p = body.gallery_photos[i];
-        await db.execute({
-          sql: `INSERT INTO gallery_photos (id, invitation_id, url, caption, sort_order)
-                VALUES (?, ?, ?, ?, ?)`,
-          args: [
-            p.id || crypto.randomUUID(),
-            id,
-            stripHtmlTags(p.url || "", 300),
-            stripHtmlTags(p.caption || "", 140),
-            i,
-          ],
-        });
-      }
-    }
-
-    if (Array.isArray(body.gift_accounts)) {
-      await db.execute({ sql: "DELETE FROM gift_accounts WHERE invitation_id = ?", args: [id] });
-      for (let i = 0; i < body.gift_accounts.length; i++) {
-        const g = body.gift_accounts[i];
-        await db.execute({
-          sql: `INSERT INTO gift_accounts (id, invitation_id, bank_name, account_number, account_holder, qris_url, shipping_address, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [
-            g.id || crypto.randomUUID(),
-            id,
-            stripHtmlTags(g.bank_name || "Bank", 60),
-            stripHtmlTags(g.account_number || "", 60),
-            stripHtmlTags(g.account_holder || "", 120),
-            g.qris_url ? stripHtmlTags(g.qris_url, 300) : null,
-            g.shipping_address ? stripHtmlTags(g.shipping_address, 240) : null,
-            i,
-          ],
-        });
-      }
-    }
-
-    if (Array.isArray(body.guests)) {
-      await db.execute({ sql: "DELETE FROM guests WHERE invitation_id = ?", args: [id] });
-      for (let i = 0; i < body.guests.length; i++) {
-        const gst = body.guests[i];
-        await db.execute({
-          sql: `INSERT INTO guests (id, invitation_id, name, phone, group_name, guest_code, opened_at, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          args: [
-            gst.id || crypto.randomUUID(),
-            id,
-            stripHtmlTags(gst.name || "Tamu", 120),
-            stripHtmlTags(gst.phone || "", 30),
-            stripHtmlTags(gst.group_name || "Umum", 60),
-            stripHtmlTags(gst.guest_code || `VIP-${i + 1}`, 30),
-            gst.opened_at || null,
-            gst.created_at || now,
-          ],
-        });
-      }
-    }
+    await saveInvitationChildren(db, id, body, weddingDate, false);
 
     const updated = await getInvitationBundleById(db, id);
     return c.json(updated);
@@ -502,11 +560,31 @@ export function createApiApp(db: Client): Hono {
       sql: "UPDATE invitations SET views_count = views_count + 1 WHERE id = ?",
       args: [bundle.invitation.id],
     });
-    return c.json(bundle);
+
+    // Never expose private guests list (phone numbers / VIP codes) or owner user_id on public endpoint
+    return c.json({
+      ...bundle,
+      invitation: {
+        ...bundle.invitation,
+        user_id: "",
+      },
+      guests: [],
+    });
   });
 
   app.post("/api/public/invitations/:slug/rsvp", async (c) => {
     const slug = normalizeSlug(c.req.param("slug"));
+    const clientIp =
+      c.req.header("CF-Connecting-IP") ||
+      c.req.header("X-Forwarded-For") ||
+      "anon";
+    if (!checkRateLimit(`rsvp:${slug}:${clientIp}`, 5, 60_000)) {
+      return c.json(
+        { error: "Terlalu banyak pengiriman RSVP. Silakan tunggu 1 menit." },
+        429
+      );
+    }
+
     const bundle = await getInvitationBundleBySlug(db, slug, false);
     if (!bundle) {
       return c.json({ error: "Undangan tidak ditemukan." }, 404);

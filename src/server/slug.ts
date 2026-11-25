@@ -132,3 +132,15 @@ export function stripHtmlTags(raw: unknown, maxLen = 500): string {
     .trim()
     .slice(0, maxLen);
 }
+
+export function sanitizeSafeUrl(raw: unknown, maxLen = 300): string {
+  const cleaned = stripHtmlTags(raw, maxLen).trim();
+  if (!cleaned) return "";
+  if (
+    /^https?:\/\//i.test(cleaned) ||
+    (cleaned.startsWith("/assets/") && !cleaned.includes(".."))
+  ) {
+    return cleaned;
+  }
+  return "";
+}

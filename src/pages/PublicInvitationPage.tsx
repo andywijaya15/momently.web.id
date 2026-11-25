@@ -77,6 +77,8 @@ export const PublicInvitationPage: React.FC<PublicInvitationPageProps> = ({
       const data = await res.json();
       return data.rsvp as RsvpItem;
     }
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Gagal mengirim RSVP.");
   };
 
   if (loading) {
