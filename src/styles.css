@@ -611,7 +611,7 @@ a {
   border: 0;
 }
 
-/* LANDING WORLD ("MASUK LANGSUNG KE DUNIANYA") */
+/* LANDING WORLD */
 .landing-world-root {
   width: 100%;
   overflow-x: hidden;
@@ -619,18 +619,13 @@ a {
 }
 
 .world-hud-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  background: rgba(14, 18, 30, 0.84);
-  backdrop-filter: blur(8px);
+  gap: 12px;
+  padding: 10px 24px;
+  background: #101420;
   border-bottom: 2px solid var(--border-gold);
 }
 .world-hud-brand {
@@ -641,38 +636,29 @@ a {
   font-size: 11px;
   color: var(--gold);
 }
-.world-hud-links {
-  display: flex;
+.world-header-cta {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  color: #161311;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--burgundy);
 }
-.world-hud-link {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-main);
-  padding: 6px 10px;
-}
-@media (max-width: 520px) {
-  .world-hud-nav {
-    padding: 8px 10px;
-  }
-  .world-hud-brand span {
-    font-size: 9.5px;
-  }
-  .world-hud-link {
-    display: none;
-  }
-  .world-hud-links .preset-pill {
-    padding: 6px 9px;
-    font-size: 11px;
-  }
+.world-header-cta:hover {
+  filter: brightness(1.05);
 }
 
 .world-scene {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  min-height: clamp(560px, calc(100dvh - 66px), 780px);
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
@@ -681,22 +667,18 @@ a {
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding: 80px 16px 32px;
+  padding: 250px 20px 24px;
   overflow: hidden;
-}
-.world-scene-step {
-  min-height: 88dvh;
-  border-top: 3px solid var(--border-gold);
 }
 .world-scene-vignette {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(12, 15, 24, 0.45) 0%,
-    rgba(12, 15, 24, 0.08) 38%,
-    rgba(12, 15, 24, 0.22) 64%,
-    rgba(12, 15, 24, 0.82) 100%
+    rgba(12, 15, 24, 0.32) 0%,
+    rgba(12, 15, 24, 0.08) 34%,
+    rgba(12, 15, 24, 0.35) 62%,
+    rgba(12, 15, 24, 0.86) 100%
   );
   pointer-events: none;
   z-index: 1;
@@ -721,6 +703,7 @@ a {
   position: absolute;
   width: auto;
   image-rendering: pixelated;
+  transform: translate(-50%, -50%);
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
   animation: world-bob 1.6s steps(2, end) infinite;
   animation-play-state: paused;
@@ -732,32 +715,21 @@ a {
   opacity: 1;
 }
 .world-sprite-groom {
-  height: 132px;
-  left: calc(50% - 54px);
-  top: 48%;
+  height: 124px;
+  left: calc(50% - 52px);
+  top: 132px;
 }
 .world-sprite-bride {
-  height: 132px;
-  left: calc(50% + 54px);
-  top: 48%;
+  height: 124px;
+  left: calc(50% + 52px);
+  top: 132px;
   animation-delay: 0.4s;
 }
 .world-sprite-pet {
-  height: 72px;
+  height: 68px;
   left: 50%;
-  top: calc(48% + 66px);
+  top: 196px;
   animation-delay: 0.2s;
-}
-@media (max-width: 520px) {
-  .world-sprite-groom,
-  .world-sprite-bride {
-    height: 108px;
-    top: 31%;
-  }
-  .world-sprite-pet {
-    height: 58px;
-    top: calc(31% + 54px);
-  }
 }
 
 .world-scene-overlay {
@@ -768,21 +740,7 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-}
-.world-hero-top-tag,
-.world-step-badge {
-  align-self: center;
-}
-.world-step-badge {
-  background: rgba(16, 20, 32, 0.88);
-  color: var(--gold);
-  border: 2px solid var(--gold);
-  border-radius: 99px;
-  padding: 6px 14px;
-  font-family: var(--font-pixel);
-  font-size: 8.5px;
-  letter-spacing: 0.5px;
+  gap: 12px;
 }
 
 /* RPG 9-SLICE DIALOG BOX */
@@ -791,17 +749,17 @@ a {
   max-width: 680px;
   background-color: var(--parchment);
   color: var(--parchment-ink);
-  border: 24px solid transparent;
-  border-image: url(/assets/ui/frame_dialog.png) 32 fill / 24px stretch;
+  border: 22px solid transparent;
+  border-image: url(/assets/ui/frame_dialog.png) 32 fill / 22px stretch;
   image-rendering: pixelated;
-  padding: 6px 10px 8px;
+  padding: 4px 10px 6px;
   box-shadow: 0 22px 56px rgba(0, 0, 0, 0.78);
 }
 .rpg-dialog-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .rpg-dialog-speaker {
   font-family: var(--font-pixel);
@@ -816,14 +774,23 @@ a {
 }
 .rpg-dialog-typed {
   font-family: var(--font-serif);
-  font-size: clamp(21px, 3.2vw, 28px);
+  font-size: clamp(22px, 3vw, 30px);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.22;
   color: var(--parchment-ink);
-  min-height: 2.5em;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 .rpg-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.world-hero-sub {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #3f2b20;
+}
+.world-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -831,6 +798,10 @@ a {
 }
 
 .world-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   background: var(--burgundy);
   color: var(--gold-bright);
   border: 2.5px solid var(--gold);
@@ -842,147 +813,197 @@ a {
   box-shadow: 0 4px 0 #3f0e15;
 }
 .world-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   background: #fff9ed;
   color: var(--burgundy);
   border: 2px solid var(--burgundy);
   border-radius: 10px;
   padding: 10px 16px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }
-.world-cta-ghost {
-  color: var(--burgundy);
-  font-size: 12.5px;
+
+/* HERO VENUE SWITCHER (#coba) */
+.world-venue-switcher {
+  scroll-margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: rgba(14, 18, 30, 0.9);
+  border: 2px solid var(--border-gold);
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+.world-venue-switcher-label {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  color: var(--gold);
+}
+.world-venue-switcher-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.world-venue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #1c2336;
+  color: var(--text-main);
+  border: 1.5px solid var(--border-gold);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.world-venue-btn:hover {
+  border-color: var(--gold);
+  background: rgba(243, 201, 105, 0.16);
+}
+.world-venue-btn.active {
+  background: var(--gold);
+  color: #161311;
+  border-color: #fff;
   font-weight: 700;
-  padding: 8px 10px;
-  text-decoration: underline;
 }
 
-/* SECTION #COBA ("COBA SENDIRI") */
-.world-try-section {
-  scroll-margin-top: 60px;
-  padding: 64px 16px;
-  background: radial-gradient(circle at top, #1f263b 0%, var(--bg-slate) 100%);
+.world-hud-nav button:focus-visible,
+.world-scene button:focus-visible,
+.world-benefits-section button:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+/* GUEST BENEFITS SECTION */
+.world-benefits-section {
+  padding: 40px 24px 44px;
+  background: radial-gradient(circle at top, #1b2236 0%, var(--bg-slate) 100%);
   border-top: 3px solid var(--gold);
 }
-.world-try-container {
-  max-width: 1220px;
+.world-benefits-container {
+  max-width: 1080px;
   margin: 0 auto;
 }
-.world-try-header {
-  text-align: center;
-  max-width: 680px;
-  margin: 0 auto 36px;
-}
-.world-try-title {
+.world-benefits-title {
   font-family: var(--font-serif);
-  font-size: clamp(32px, 4.5vw, 46px);
+  font-size: clamp(28px, 3.6vw, 38px);
   color: #fff;
-  margin: 12px 0 8px;
+  text-align: center;
+  margin-bottom: 24px;
 }
-.world-try-sub {
-  font-size: 14.5px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-.world-try-grid {
+.world-benefits-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 28px;
-  align-items: start;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
-@media (min-width: 960px) {
-  .world-try-grid {
-    grid-template-columns: 1fr 440px;
-  }
-}
-.world-picker-panel {
+.world-benefit-card {
   background: var(--bg-panel);
   border: 2px solid var(--border-gold);
-  border-radius: 20px;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 18px;
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  align-items: flex-start;
+  gap: 14px;
 }
-.world-picker-label {
-  font-family: var(--font-pixel);
-  font-size: 9px;
-  color: var(--gold);
-  margin-bottom: 10px;
-}
-
-.venue-card-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-@media (min-width: 920px) {
-  .venue-card-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-.venue-thumb-card {
-  background: #101420;
-  border: 2px solid #2e3856;
-  border-radius: 12px;
-  padding: 6px;
-  cursor: pointer;
-  text-align: left;
-  color: var(--text-main);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-.venue-thumb-card.active,
-.venue-thumb-card:hover {
-  border-color: var(--gold);
-  background: rgba(243, 201, 105, 0.14);
-  transform: translateY(-2px);
-}
-.venue-thumb-img {
-  width: 100%;
-  aspect-ratio: 6 / 5;
-  border-radius: 8px;
-  background-size: cover;
-  background-position: center top;
-  image-rendering: pixelated;
-}
-.venue-thumb-name {
-  font-size: 11.5px;
+.world-benefit-heading {
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.3;
-  padding: 2px 4px;
+  color: var(--gold);
+  margin-bottom: 4px;
 }
-
-.world-closing-section {
-  padding: 56px 16px;
-  background: #0e121d;
-  border-top: 2px solid var(--border-gold);
+.world-benefit-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-main);
 }
-.world-closing-inner {
-  max-width: 680px;
-  margin: 0 auto;
+.world-benefits-cta {
+  margin-top: 24px;
   display: flex;
   justify-content: center;
 }
+
 .world-footer {
-  padding: 22px 16px;
+  padding: 18px 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted);
   background: #0a0d16;
   border-top: 1px solid rgba(243, 201, 105, 0.2);
 }
 
+@media (max-width: 767px) {
+  .world-hud-nav {
+    padding: 8px 12px;
+  }
+  .world-hud-brand span {
+    font-size: 10px;
+  }
+  .world-header-cta {
+    padding: 8px 12px;
+    font-size: 8.5px;
+  }
+  .world-scene {
+    min-height: clamp(540px, calc(100dvh - 62px), 700px);
+    padding: 188px 12px 16px;
+  }
+  .world-sprite-groom,
+  .world-sprite-bride {
+    height: 92px;
+    top: 94px;
+  }
+  .world-sprite-groom {
+    left: calc(50% - 42px);
+  }
+  .world-sprite-bride {
+    left: calc(50% + 42px);
+  }
+  .world-sprite-pet {
+    height: 52px;
+    top: 144px;
+  }
+  .rpg-dialog-box {
+    border-width: 16px;
+    border-image: url(/assets/ui/frame_dialog.png) 32 fill / 16px stretch;
+    padding: 4px 6px 6px;
+  }
+  .rpg-dialog-typed {
+    font-size: clamp(19px, 5vw, 24px);
+    margin-bottom: 6px;
+  }
+  .world-hero-sub {
+    font-size: 13.5px;
+  }
+  .world-venue-switcher {
+    width: 100%;
+    padding: 8px 10px;
+    gap: 6px 8px;
+  }
+  .world-venue-btn {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .world-benefits-section {
+    padding: 32px 14px 36px;
+  }
+  .world-benefits-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .world-sprite {
     animation: none !important;
-  }
-  .venue-thumb-card {
-    transition: none !important;
   }
 }
 .preset-pill-grid {

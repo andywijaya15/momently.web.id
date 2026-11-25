@@ -7,7 +7,6 @@ export interface WorldSceneProps {
   attire: AttireStyle;
   pet: CompanionPetKey;
   active?: boolean;
-  sceneRef?: (el: HTMLElement | null) => void;
   className?: string;
   children?: React.ReactNode;
 }
@@ -17,7 +16,6 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
   attire,
   pet,
   active = true,
-  sceneRef,
   className = "",
   children,
 }) => {
@@ -29,7 +27,6 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
 
   return (
     <section
-      ref={sceneRef}
       className={`world-scene ${active ? "world-scene-active" : ""} ${className}`.trim()}
       data-venue={venue}
       style={{ backgroundImage: `url(${bgUrl})` }}
