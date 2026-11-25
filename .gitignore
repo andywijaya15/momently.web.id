@@ -6,3 +6,4 @@ dist/
 .superpowers/
 .env
 __pycache__/
+local.db
