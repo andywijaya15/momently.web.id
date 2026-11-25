@@ -31,11 +31,25 @@ describe("Host & Path Router and Interactive Landing Page", () => {
     ).toBe("http://localhost:5173/u/bima-citra?to=Budi");
   });
 
-  it("renders interactive RPG live preview switcher on LandingPage", () => {
-    render(<LandingPage onNavigate={() => {}} />);
-    expect(screen.getAllByText(/Undangan Pernikahan RPG 2.5D/i).length).toBeGreaterThan(0);
-    const adatBtn = screen.getByRole("button", { name: /Adat Jawa/i });
-    fireEvent.click(adatBtn);
+  it("renders interactive RPG world LandingPage with h1 headline, CTA navigation, and venue thumbnail card picker", () => {
+    let navTarget = "";
+    render(
+      <LandingPage
+        onNavigate={(p) => {
+          navTarget = p;
+        }}
+      />
+    );
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toMatch(/bisa dijelajahi/i);
+
+    const demoBtns = screen.getAllByRole("button", { name: /Lihat Demo/i });
+    fireEvent.click(demoBtns[0]);
+    expect(navTarget).toBe("/u/raka-nadya");
+
+    const beachBtn = screen.getByRole("button", { name: /Tepi Pantai Tropis/i });
+    fireEvent.click(beachBtn);
+    expect(beachBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByText(/Raka & Nadya/i).length).toBeGreaterThan(0);
   });
 });

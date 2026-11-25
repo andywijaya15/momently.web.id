@@ -168,9 +168,15 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             <div className="rpg-quest-pill">★ WEDDING INVITATION QUEST ★</div>
             <div className="rpg-cover-center">
               <p className="rpg-cover-sub">The Wedding Of</p>
-              <h1 className="rpg-cover-title">
-                {inv.groom_nickname} &amp; {inv.bride_nickname}
-              </h1>
+              {compact ? (
+                <h2 className="rpg-cover-title">
+                  {inv.groom_nickname} &amp; {inv.bride_nickname}
+                </h2>
+              ) : (
+                <h1 className="rpg-cover-title">
+                  {inv.groom_nickname} &amp; {inv.bride_nickname}
+                </h1>
+              )}
               <p className="rpg-cover-date">{inv.wedding_date}</p>
             </div>
 
