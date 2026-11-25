@@ -230,12 +230,16 @@ CREATE INDEX IF NOT EXISTS idx_rsvps_invitation_id ON rsvps(invitation_id);
 
 ---
 
-### 5.3 Builder Calls (Technical Stack & Implementation Choices)
+### 5.3 Technical Stack & Implementation Choices
 
-The user specified **Turso DB**, the **110-pack HD Pixel-Art Asset Library**, and **Option 1 (Guided Story-Walk + Quick Icon Bar)**. The following technical choices are set as the builder's call:
+The user specified **React**, **Turso DB**, the **110-pack HD Pixel-Art Asset Library**, and **Option 1 (Guided Story-Walk + Quick Icon Bar)**:
 
-1. **Runtime & Framework (Builder's Call):** **Hono + TypeScript on Cloudflare Workers** (compatible with the existing `momently.web.id` and `*.momently.web.id` Cloudflare zone, while also runnable locally via `wrangler dev` or Node/Bun).
-2. **Static Asset Delivery (Builder's Call):** Serve `/assets/*` directly via Cloudflare Workers Static Assets (`[assets]` directory binding in `wrangler.toml`) so the 110 PNG sprite sheets load with zero Worker CPU overhead and edge caching.
-3. **Database Client (Builder's Call):** `@libsql/client/web` in Cloudflare Workers (connecting to `TURSO_DATABASE_URL` with `TURSO_AUTH_TOKEN`), with automatic schema initialization/migration helper script (`npm run db:migrate` & `npm run db:seed` which seeds a complete demo invitation `raka-nadya`).
-4. **Built-in Web Audio Synth BGM (Builder's Call):** Include two built-in procedural music-box melodies in the client engine (`gamelan` pentatonic Pelog melody and `romantis` warm music-box canon) so invitations have charming audio out-of-the-box even if the couple doesn't upload an MP3.
-5. **Visual Theme for Landing Page & Dashboard (Builder's Call):** Deep midnight slate (`#121521`) with warm parchment cards (`#f9f3e3`), royal gold accents (`#f3c969`), and burgundy trim (`#7a1f2b`)—directly matching the pixel palette of `frame_dialog.png` and `button_normal.png`.
+1. **Frontend Framework (User Choice):** **React + TypeScript (Vite SPA/SSR)** with clean modular `.tsx` components:
+   - `<RpgDioramaCanvas />` (2.5D parallax canvas engine rendering the 110 HD assets, particles, and walk cycles)
+   - `<RpgDialogBox />` & `<QuickIconDock />` (RPG HUD synchronized with chapter state)
+   - `<InvitationPlayer />` (shared between the public invitation page, the landing page hero demo, and the live preview pane inside the 4-step Couple Builder Dashboard so edits reflect instantaneously at 0ms latency!)
+2. **Backend API & Runtime (Builder's Call):** Lightweight **Hono TypeScript API (`/api/*`)** running alongside the React build (deployable to Cloudflare Workers/Pages for `momently.web.id` and `*.momently.web.id`, and runnable locally with Vite + Wrangler/Node).
+3. **Static Asset Delivery (Builder's Call):** Serve `/assets/*` directly as static assets so the 110 PNG sprite sheets load with zero server CPU overhead and edge caching.
+4. **Database Client (User Choice — Turso DB):** `@libsql/client/web` connecting to **Turso DB** (`TURSO_DATABASE_URL` with `TURSO_AUTH_TOKEN`), with automatic schema initialization and seed script (`npm run db:migrate` & `npm run db:seed` which seeds the demo invitation `raka-nadya`).
+5. **Built-in Web Audio Synth BGM (Builder's Call):** Include two built-in procedural music-box melodies in the React audio hook (`gamelan` pentatonic Pelog melody and `romantis` warm music-box canon) so invitations have charming audio out-of-the-box even if the couple doesn't upload an MP3.
+6. **Visual Theme for Landing Page & Dashboard (Builder's Call):** Deep midnight slate (`#121521`) with warm parchment cards (`#f9f3e3`), royal gold accents (`#f3c969`), and burgundy trim (`#7a1f2b`)—directly matching the pixel palette of `frame_dialog.png` and `button_normal.png`.
