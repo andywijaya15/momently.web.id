@@ -312,11 +312,29 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         );
       });
 
-      // 5. RPG Dialog Frame at bottom of canvas (stretched 216x48 box at x=12, y=264)
+      // 5. RPG Dialog Frame at bottom of canvas (3-slice crisp pixel corners at x=12, y=264, w=216, h=48)
       const dlg = CHAPTER_DIALOGS[chapter] || CHAPTER_DIALOGS[1];
       const dlgImg = ensureImg("frame_dialog");
       if (dlgImg && dlgImg.naturalWidth) {
-        ctx.drawImage(dlgImg, 12 * S, 264 * S, 216 * S, 50 * S);
+        const capSrc = 64;
+        const capDst = 16 * S;
+        const midSrc = dlgImg.naturalWidth - capSrc * 2;
+        const midDst = (216 - 32) * S;
+        const hSrc = dlgImg.naturalHeight;
+        const hDst = 48 * S;
+        ctx.drawImage(dlgImg, 0, 0, capSrc, hSrc, 12 * S, 264 * S, capDst, hDst);
+        ctx.drawImage(dlgImg, capSrc, 0, midSrc, hSrc, 28 * S, 264 * S, midDst, hDst);
+        ctx.drawImage(
+          dlgImg,
+          dlgImg.naturalWidth - capSrc,
+          0,
+          capSrc,
+          hSrc,
+          212 * S,
+          264 * S,
+          capDst,
+          hDst
+        );
       } else {
         spr("frame_dialog", 52, 266);
       }

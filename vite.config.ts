@@ -29,19 +29,17 @@ function momentlyDevAndAssetsPlugin(): Plugin {
 
       server.middlewares.use(async (req, res, next) => {
         const url = req.url || "/";
-        if (url.startsWith("/assets/")) {
+        if (url.startsWith("/assets/") && !url.includes("?import")) {
           const assetsRoot = path.resolve(process.cwd(), "assets");
           const rel = decodeURIComponent(url.slice("/assets/".length).split("?")[0]);
           const filePath = path.resolve(assetsRoot, rel);
           if (
             filePath.startsWith(assetsRoot + path.sep) &&
+            filePath.endsWith(".png") &&
             fs.existsSync(filePath) &&
             fs.statSync(filePath).isFile()
           ) {
-            res.setHeader(
-              "Content-Type",
-              filePath.endsWith(".json") ? "application/json" : "image/png"
-            );
+            res.setHeader("Content-Type", "image/png");
             fs.createReadStream(filePath).pipe(res);
             return;
           }
