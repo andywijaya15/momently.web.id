@@ -28,28 +28,28 @@ def obj(r, c, w, h):
     return pg.quantize(small.crop(small.getbbox()), 24)
 
 T = {
-    "tile_grass_a": (tile(0, 0), "16×16 Rumput A"),
-    "tile_grass_b": (tile(0, 1), "16×16 Rumput B"),
-    "tile_grass_c": (tile(0, 2), "16×16 Rumput C"),
-    "tile_grass_flowers": (tile(0, 3), "16×16 Rumput bunga putih-pink"),
-    "tile_marble": (tile(4, 0), "16×16 Lantai marmer putih"),
-    "tile_rose_aisle": (tile(4, 1), "16×16 Karpet putih kelopak mawar"),
-    "tile_water": (tile(4, 2), "16×16 Air kolam"),
-    "tile_stone_path": (tile(4, 3), "16×16 Jalan batu taman"),
-    "tile_carpet_red": (tile(1, 3), "16×16 Karpet merah list emas (lurus)"),
+    "tile_grass_a": (tile(0, 0), "Rumput A"),
+    "tile_grass_b": (tile(0, 1), "Rumput B"),
+    "tile_grass_c": (tile(0, 2), "Rumput C"),
+    "tile_grass_flowers": (tile(0, 3), "Rumput bunga putih-pink"),
+    "tile_marble": (tile(4, 0), "Lantai marmer putih"),
+    "tile_rose_aisle": (tile(4, 1), "Karpet putih kelopak mawar"),
+    "tile_water": (tile(4, 2), "Air kolam"),
+    "tile_stone_path": (tile(4, 3), "Jalan batu taman"),
+    "tile_carpet_red": (tile(1, 3), "Karpet merah list emas (lurus)"),
 }
 # 3x3 sand autotile: rows 1-3, cols 0-2 -> one 48x48 sheet (Tiled/Aseprite-friendly)
 sand = Image.new("RGBA", (48, 48))
 for r in range(3):
     for c in range(3):
         sand.paste(tile(1 + r, c), (c * 16, r * 16))
-T["tileset_sand_autotile"] = (sand, "48×48 Autotile jalan pasir 3×3 (sudut, tepi, tengah)")
+T["tileset_sand_autotile"] = (sand, "Autotile jalan pasir 3×3 (sudut, tepi, tengah)")
 T["obj_bush"] = (obj(4.0, 4.0, 0.5, 1), "Semak bulat")
 T["obj_hedge"] = (obj(3.5, 4.5, 0.5, 1.5), "Pagar tanaman tinggi")
 
-entries = [pg.export("v2_tiles", n, [im], d) for n, (im, d) in T.items()]
+entries = [pg.export("tiles", n, [im], d) for n, (im, d) in T.items()]
 import json
-cat = ROOT / "catalog_v2.json"
+cat = ROOT / "catalog.json"
 old = json.loads(cat.read_text()) if cat.exists() else []
 names = {e["name"] for e in entries}
 cat.write_text(json.dumps([e for e in old if e["name"] not in names] + entries, indent=2))

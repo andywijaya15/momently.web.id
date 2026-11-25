@@ -46,6 +46,10 @@ Platform ini dirancang khusus dengan performa tinggi, isolasi domain berbasis su
 
 ---
 
+## Aset pixel art
+
+[Katalog aset utama](assets/catalog.json) memuat koleksi pixel art Momently. PNG, spritesheet, dan sumber Aseprite memakai skala 4× dengan interpolasi nearest-neighbor. Katalog mencatat ukuran ekspor dalam piksel. Bagi lebar dan tinggi dengan nilai `scale` untuk mendapatkan ukuran dalam koordinat adegan. Untuk melihat semua aset, jalankan `python3 assets/_tools/build_preview.py` lalu buka `dist/preview-aset.html`.
+
 ## 🛠️ Prasyarat & Stack Teknologi
 
 - **Node.js**: v18.0.0 atau lebih baru (disarankan v20+)

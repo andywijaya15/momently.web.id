@@ -8,10 +8,6 @@ if not sprite then
   return
 end
 
-app.transaction(function()
-  sprite.gridBounds = Rectangle(0, 0, 16, 16)
-end)
-
 local outDir = app.fs.filePath(sprite.filename)
 local baseName = app.fs.fileTitle(sprite.filename)
 app.command.ExportSpriteSheet {

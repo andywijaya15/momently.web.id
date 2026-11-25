@@ -1,0 +1,32 @@
+{
+  "frames": {
+    "pet_bunny_ringbearer 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 92
+      },
+      "duration": 150
+    },
+    "pet_bunny_ringbearer 1.aseprite": {
+      "frame": {
+        "x": 72,
+        "y": 0,
+        "w": 72,
+        "h": 92
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "pet_bunny_ringbearer_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 144,
+      "h": 92
+    },
+    "scale": "1"
+  }
+}

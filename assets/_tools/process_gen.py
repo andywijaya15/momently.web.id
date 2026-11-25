@@ -11,6 +11,7 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
+EXPORT_SCALE = 4
 
 
 def magenta_mask(arr):
@@ -84,7 +85,7 @@ def save_aseprite(frames, path, duration=150, layer="Layer"):
         fb.append(struct.pack("<IHHH2sI", len(body) + 16, 0xF1FA, len(cs), duration, b"\0\0", len(cs)) + body)
     data = b"".join(fb)
     hdr = struct.pack("<IHHHHHIHIIB3sHBBhhHH84s", 128 + len(data), 0xA5E0, len(frames), w, h, 32, 1,
-                      duration, 0, 0, 0, b"\0\0\0", 0, 1, 1, 0, 0, 16, 16, b"\0" * 84)
+                      duration, 0, 0, 0, b"\0\0\0", 0, 1, 1, 0, 0, 16 * EXPORT_SCALE, 16 * EXPORT_SCALE, b"\0" * 84)
     path.write_bytes(hdr + data)
 
 
@@ -98,9 +99,10 @@ def export(category, name, frames, desc):
     for f in frames:
         c = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         c.paste(f, ((w - f.width) // 2, h - f.height))
-        norm.append(c)
+        norm.append(c.resize((w * EXPORT_SCALE, h * EXPORT_SCALE), Image.Resampling.NEAREST))
+    w, h = norm[0].size
     norm[0].save(out / f"{name}.png")
-    entry = {"category": category, "name": name, "width": w, "height": h, "frames": len(norm),
+    entry = {"category": category, "name": name, "width": w, "height": h, "frames": len(norm), "scale": EXPORT_SCALE,
              "png": f"{category}/{name}.png", "sheet": f"{category}/{name}.png",
              "aseprite": f"aseprite/{name}.aseprite", "desc": desc}
     if len(norm) > 1:
@@ -208,7 +210,7 @@ if __name__ == "__main__":
         assert len(imgs) == len(names), f"expected {len(names)} objects, got {len(imgs)}"
         for im, n in zip(imgs, names):
             entries.append(export(category, n, [im], descs.get(n, n)))
-    cat = ROOT / "catalog_v2.json"
+    cat = ROOT / "catalog.json"
     old = json.loads(cat.read_text()) if cat.exists() else []
     keep = [e for e in old if e["name"] not in {x["name"] for x in entries}]
     cat.write_text(json.dumps(keep + entries, indent=2))

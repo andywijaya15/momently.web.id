@@ -1,0 +1,32 @@
+{
+  "frames": {
+    "pet_cat_flowercrown 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "duration": 150
+    },
+    "pet_cat_flowercrown 1.aseprite": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "pet_cat_flowercrown_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 128,
+      "h": 72
+    },
+    "scale": "1"
+  }
+}
