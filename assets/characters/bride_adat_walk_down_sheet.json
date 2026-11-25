@@ -4,34 +4,34 @@
       "frame": {
         "x": 0,
         "y": 0,
-        "w": 60,
+        "w": 64,
         "h": 132
       },
       "duration": 150
     },
     "bride_adat_walk_down 1.aseprite": {
       "frame": {
-        "x": 60,
+        "x": 64,
         "y": 0,
-        "w": 60,
+        "w": 64,
         "h": 132
       },
       "duration": 150
     },
     "bride_adat_walk_down 2.aseprite": {
       "frame": {
-        "x": 120,
+        "x": 128,
         "y": 0,
-        "w": 60,
+        "w": 64,
         "h": 132
       },
       "duration": 150
     },
     "bride_adat_walk_down 3.aseprite": {
       "frame": {
-        "x": 180,
+        "x": 192,
         "y": 0,
-        "w": 60,
+        "w": 64,
         "h": 132
       },
       "duration": 150
@@ -42,7 +42,7 @@
     "image": "bride_adat_walk_down_sheet.png",
     "format": "RGBA8888",
     "size": {
-      "w": 240,
+      "w": 256,
       "h": 132
     },
     "scale": "1"

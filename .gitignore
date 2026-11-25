@@ -5,3 +5,4 @@ dist/
 .DS_Store
 .superpowers/
 .env
+__pycache__/

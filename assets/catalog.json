@@ -5,11 +5,11 @@
     "width": 68,
     "height": 128,
     "frames": 4,
+    "scale": 4,
     "png": "characters/groom_modern_walk_down.png",
     "sheet": "characters/groom_modern_walk_down_sheet.png",
     "aseprite": "aseprite/groom_modern_walk_down.aseprite",
-    "desc": "Pengantin pria tuxedo \u2014 jalan ke bawah (4f)",
-    "scale": 4
+    "desc": "Pengantin pria tuxedo \u2014 jalan ke bawah (4f)"
   },
   {
     "category": "characters",
@@ -17,11 +17,11 @@
     "width": 68,
     "height": 132,
     "frames": 4,
+    "scale": 4,
     "png": "characters/groom_modern_walk_up.png",
     "sheet": "characters/groom_modern_walk_up_sheet.png",
     "aseprite": "aseprite/groom_modern_walk_up.aseprite",
-    "desc": "Pengantin pria tuxedo \u2014 jalan ke atas (4f)",
-    "scale": 4
+    "desc": "Pengantin pria tuxedo \u2014 jalan ke atas (4f)"
   },
   {
     "category": "characters",
@@ -29,59 +29,59 @@
     "width": 88,
     "height": 140,
     "frames": 4,
+    "scale": 4,
     "png": "characters/bride_modern_walk_down.png",
     "sheet": "characters/bride_modern_walk_down_sheet.png",
     "aseprite": "aseprite/bride_modern_walk_down.aseprite",
-    "desc": "Pengantin wanita gaun putih, tiara, veil, buket \u2014 jalan ke bawah (4f)",
-    "scale": 4
+    "desc": "Pengantin wanita gaun putih, tiara, veil, buket \u2014 jalan ke bawah (4f)"
   },
   {
     "category": "characters",
     "name": "bride_modern_walk_up",
     "width": 88,
-    "height": 136,
+    "height": 140,
     "frames": 4,
+    "scale": 4,
     "png": "characters/bride_modern_walk_up.png",
     "sheet": "characters/bride_modern_walk_up_sheet.png",
     "aseprite": "aseprite/bride_modern_walk_up.aseprite",
-    "desc": "Pengantin wanita gaun putih \u2014 jalan ke atas (4f)",
-    "scale": 4
+    "desc": "Pengantin wanita gaun putih \u2014 jalan ke atas (4f)"
   },
   {
     "category": "characters",
     "name": "groom_adat_walk_down",
     "width": 60,
-    "height": 128,
+    "height": 124,
     "frames": 4,
+    "scale": 4,
     "png": "characters/groom_adat_walk_down.png",
     "sheet": "characters/groom_adat_walk_down_sheet.png",
     "aseprite": "aseprite/groom_adat_walk_down.aseprite",
-    "desc": "Pengantin pria beskap, blangkon, batik \u2014 jalan ke bawah (4f)",
-    "scale": 4
+    "desc": "Pengantin pria beskap, blangkon, batik \u2014 jalan ke bawah (4f)"
   },
   {
     "category": "characters",
     "name": "groom_adat_walk_up",
     "width": 60,
-    "height": 124,
+    "height": 128,
     "frames": 4,
+    "scale": 4,
     "png": "characters/groom_adat_walk_up.png",
     "sheet": "characters/groom_adat_walk_up_sheet.png",
     "aseprite": "aseprite/groom_adat_walk_up.aseprite",
-    "desc": "Pengantin pria beskap \u2014 jalan ke atas (4f)",
-    "scale": 4
+    "desc": "Pengantin pria beskap \u2014 jalan ke atas (4f)"
   },
   {
     "category": "characters",
     "name": "bride_adat_walk_down",
-    "width": 60,
+    "width": 64,
     "height": 132,
     "frames": 4,
+    "scale": 4,
     "png": "characters/bride_adat_walk_down.png",
     "sheet": "characters/bride_adat_walk_down_sheet.png",
     "aseprite": "aseprite/bride_adat_walk_down.aseprite",
-    "desc": "Pengantin wanita hijab, siger emas, kebaya \u2014 jalan ke bawah (4f)",
-    "scale": 4
+    "desc": "Pengantin wanita hijab, siger emas, kebaya \u2014 jalan ke bawah (4f)"
   },
   {
     "category": "characters",
@@ -89,11 +89,11 @@
     "width": 60,
     "height": 132,
     "frames": 4,
+    "scale": 4,
     "png": "characters/bride_adat_walk_up.png",
     "sheet": "characters/bride_adat_walk_up_sheet.png",
     "aseprite": "aseprite/bride_adat_walk_up.aseprite",
-    "desc": "Pengantin wanita kebaya \u2014 jalan ke atas (4f)",
-    "scale": 4
+    "desc": "Pengantin wanita kebaya \u2014 jalan ke atas (4f)"
   },
   {
     "category": "characters",
@@ -101,11 +101,11 @@
     "width": 72,
     "height": 92,
     "frames": 2,
+    "scale": 4,
     "png": "characters/pet_bunny_ringbearer.png",
     "sheet": "characters/pet_bunny_ringbearer_sheet.png",
     "aseprite": "aseprite/pet_bunny_ringbearer.aseprite",
-    "desc": "Kelinci pembawa bantal cincin (2f)",
-    "scale": 4
+    "desc": "Kelinci pembawa bantal cincin (2f)"
   },
   {
     "category": "characters",
@@ -113,47 +113,47 @@
     "width": 64,
     "height": 72,
     "frames": 2,
+    "scale": 4,
     "png": "characters/pet_cat_flowercrown.png",
     "sheet": "characters/pet_cat_flowercrown_sheet.png",
     "aseprite": "aseprite/pet_cat_flowercrown.aseprite",
-    "desc": "Kucing mahkota bunga (2f)",
-    "scale": 4
+    "desc": "Kucing mahkota bunga (2f)"
   },
   {
     "category": "characters",
     "name": "pet_bird_loveletter",
-    "width": 68,
-    "height": 60,
+    "width": 72,
+    "height": 64,
     "frames": 2,
+    "scale": 4,
     "png": "characters/pet_bird_loveletter.png",
     "sheet": "characters/pet_bird_loveletter_sheet.png",
     "aseprite": "aseprite/pet_bird_loveletter.aseprite",
-    "desc": "Burung pembawa surat cinta (2f)",
-    "scale": 4
+    "desc": "Burung pembawa surat cinta (2f)"
   },
   {
     "category": "characters",
     "name": "pet_cloud_spirit",
-    "width": 68,
+    "width": 72,
     "height": 64,
     "frames": 2,
+    "scale": 4,
     "png": "characters/pet_cloud_spirit.png",
     "sheet": "characters/pet_cloud_spirit_sheet.png",
     "aseprite": "aseprite/pet_cloud_spirit.aseprite",
-    "desc": "Roh awan pink (2f)",
-    "scale": 4
+    "desc": "Roh awan pink (2f)"
   },
   {
     "category": "characters",
     "name": "guest_man_batik",
-    "width": 44,
+    "width": 48,
     "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_man_batik.png",
     "sheet": "characters/guest_man_batik.png",
     "aseprite": "aseprite/guest_man_batik.aseprite",
-    "desc": "Tamu pria batik",
-    "scale": 4
+    "desc": "Tamu pria batik"
   },
   {
     "category": "characters",
@@ -161,11 +161,11 @@
     "width": 48,
     "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_woman_dress.png",
     "sheet": "characters/guest_woman_dress.png",
     "aseprite": "aseprite/guest_woman_dress.aseprite",
-    "desc": "Tamu wanita gaun pastel",
-    "scale": 4
+    "desc": "Tamu wanita gaun pastel"
   },
   {
     "category": "characters",
@@ -173,47 +173,47 @@
     "width": 48,
     "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_grandma_kebaya.png",
     "sheet": "characters/guest_grandma_kebaya.png",
     "aseprite": "aseprite/guest_grandma_kebaya.aseprite",
-    "desc": "Nenek kebaya + hijab",
-    "scale": 4
+    "desc": "Nenek kebaya + hijab"
   },
   {
     "category": "characters",
     "name": "guest_grandpa_peci",
-    "width": 48,
+    "width": 52,
     "height": 132,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_grandpa_peci.png",
     "sheet": "characters/guest_grandpa_peci.png",
     "aseprite": "aseprite/guest_grandpa_peci.aseprite",
-    "desc": "Kakek peci + tongkat",
-    "scale": 4
+    "desc": "Kakek peci + tongkat"
   },
   {
     "category": "characters",
     "name": "guest_flower_girl",
     "width": 44,
-    "height": 100,
+    "height": 104,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_flower_girl.png",
     "sheet": "characters/guest_flower_girl.png",
     "aseprite": "aseprite/guest_flower_girl.aseprite",
-    "desc": "Flower girl",
-    "scale": 4
+    "desc": "Flower girl"
   },
   {
     "category": "characters",
     "name": "guest_page_boy",
     "width": 40,
-    "height": 104,
+    "height": 108,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_page_boy.png",
     "sheet": "characters/guest_page_boy.png",
     "aseprite": "aseprite/guest_page_boy.aseprite",
-    "desc": "Page boy",
-    "scale": 4
+    "desc": "Page boy"
   },
   {
     "category": "props",
@@ -221,11 +221,11 @@
     "width": 96,
     "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "props/cake_3tier.png",
     "sheet": "props/cake_3tier.png",
     "aseprite": "aseprite/cake_3tier.aseprite",
-    "desc": "Kue pengantin 3 tingkat",
-    "scale": 4
+    "desc": "Kue pengantin 3 tingkat"
   },
   {
     "category": "props",
@@ -233,23 +233,23 @@
     "width": 128,
     "height": 76,
     "frames": 1,
+    "scale": 4,
     "png": "props/buffet_table.png",
     "sheet": "props/buffet_table.png",
     "aseprite": "aseprite/buffet_table.aseprite",
-    "desc": "Meja prasmanan",
-    "scale": 4
+    "desc": "Meja prasmanan"
   },
   {
     "category": "props",
     "name": "guestbook_desk",
     "width": 120,
-    "height": 96,
+    "height": 100,
     "frames": 1,
+    "scale": 4,
     "png": "props/guestbook_desk.png",
     "sheet": "props/guestbook_desk.png",
     "aseprite": "aseprite/guestbook_desk.aseprite",
-    "desc": "Meja buku tamu + pena bulu",
-    "scale": 4
+    "desc": "Meja buku tamu + pena bulu"
   },
   {
     "category": "props",
@@ -257,23 +257,23 @@
     "width": 96,
     "height": 84,
     "frames": 1,
+    "scale": 4,
     "png": "props/angpao_box.png",
     "sheet": "props/angpao_box.png",
     "aseprite": "aseprite/angpao_box.aseprite",
-    "desc": "Kotak angpao",
-    "scale": 4
+    "desc": "Kotak angpao"
   },
   {
     "category": "props",
     "name": "gift_chest_closed",
-    "width": 88,
+    "width": 92,
     "height": 92,
     "frames": 1,
+    "scale": 4,
     "png": "props/gift_chest_closed.png",
     "sheet": "props/gift_chest_closed.png",
     "aseprite": "aseprite/gift_chest_closed.aseprite",
-    "desc": "Peti hadiah (tertutup)",
-    "scale": 4
+    "desc": "Peti hadiah (tertutup)"
   },
   {
     "category": "props",
@@ -281,11 +281,11 @@
     "width": 104,
     "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "props/gift_chest_open.png",
     "sheet": "props/gift_chest_open.png",
     "aseprite": "aseprite/gift_chest_open.aseprite",
-    "desc": "Peti hadiah (terbuka, emas)",
-    "scale": 4
+    "desc": "Peti hadiah (terbuka, emas)"
   },
   {
     "category": "props",
@@ -293,11 +293,11 @@
     "width": 100,
     "height": 132,
     "frames": 1,
+    "scale": 4,
     "png": "props/photo_booth.png",
     "sheet": "props/photo_booth.png",
     "aseprite": "aseprite/photo_booth.aseprite",
-    "desc": "Bingkai photo booth bunga",
-    "scale": 4
+    "desc": "Bingkai photo booth bunga"
   },
   {
     "category": "props",
@@ -305,11 +305,11 @@
     "width": 48,
     "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "props/rose_pillar.png",
     "sheet": "props/rose_pillar.png",
     "aseprite": "aseprite/rose_pillar.aseprite",
-    "desc": "Pilar mawar",
-    "scale": 4
+    "desc": "Pilar mawar"
   },
   {
     "category": "props",
@@ -317,35 +317,35 @@
     "width": 104,
     "height": 92,
     "frames": 1,
+    "scale": 4,
     "png": "props/dining_table.png",
     "sheet": "props/dining_table.png",
     "aseprite": "aseprite/dining_table.aseprite",
-    "desc": "Meja makan tamu + kursi",
-    "scale": 4
+    "desc": "Meja makan tamu + kursi"
   },
   {
     "category": "props",
     "name": "rose_arch",
-    "width": 116,
+    "width": 120,
     "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "props/rose_arch.png",
     "sheet": "props/rose_arch.png",
     "aseprite": "aseprite/rose_arch.aseprite",
-    "desc": "Gapura mawar",
-    "scale": 4
+    "desc": "Gapura mawar"
   },
   {
     "category": "props",
     "name": "string_light_lamp",
-    "width": 96,
-    "height": 128,
+    "width": 108,
+    "height": 132,
     "frames": 1,
+    "scale": 4,
     "png": "props/string_light_lamp.png",
     "sheet": "props/string_light_lamp.png",
     "aseprite": "aseprite/string_light_lamp.aseprite",
-    "desc": "Tiang lampu + lampu gantung",
-    "scale": 4
+    "desc": "Tiang lampu + lampu gantung"
   },
   {
     "category": "props",
@@ -353,11 +353,11 @@
     "width": 76,
     "height": 140,
     "frames": 1,
+    "scale": 4,
     "png": "props/janur_kuning.png",
     "sheet": "props/janur_kuning.png",
     "aseprite": "aseprite/janur_kuning.aseprite",
-    "desc": "Janur kuning",
-    "scale": 4
+    "desc": "Janur kuning"
   },
   {
     "category": "props",
@@ -365,11 +365,11 @@
     "width": 512,
     "height": 392,
     "frames": 1,
+    "scale": 4,
     "png": "props/pelaminan_stage.png",
     "sheet": "props/pelaminan_stage.png",
     "aseprite": "aseprite/pelaminan_stage.aseprite",
-    "desc": "Panggung pelaminan Jawa (backdrop ukir, sofa, kursi orang tua)",
-    "scale": 4
+    "desc": "Panggung pelaminan Jawa (backdrop ukir, sofa, kursi orang tua)"
   },
   {
     "category": "props",
@@ -377,299 +377,299 @@
     "width": 544,
     "height": 416,
     "frames": 1,
+    "scale": 4,
     "png": "props/wedding_hall.png",
     "sheet": "props/wedding_hall.png",
     "aseprite": "aseprite/wedding_hall.aseprite",
-    "desc": "Gedung resepsi (eksterior, pintu gapura bunga, karpet merah)",
-    "scale": 4
+    "desc": "Gedung resepsi (eksterior, pintu gapura bunga, karpet merah)"
   },
   {
     "category": "ui",
     "name": "icon_rings",
-    "width": 64,
-    "height": 56,
+    "width": 68,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_rings.png",
     "sheet": "ui/icon_rings.png",
     "aseprite": "aseprite/icon_rings.aseprite",
-    "desc": "icon_rings",
-    "scale": 4
+    "desc": "icon_rings"
   },
   {
     "category": "ui",
     "name": "icon_calendar",
-    "width": 52,
-    "height": 56,
+    "width": 56,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_calendar.png",
     "sheet": "ui/icon_calendar.png",
     "aseprite": "aseprite/icon_calendar.aseprite",
-    "desc": "icon_calendar",
-    "scale": 4
+    "desc": "icon_calendar"
   },
   {
     "category": "ui",
     "name": "icon_map",
-    "width": 40,
-    "height": 56,
+    "width": 44,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_map.png",
     "sheet": "ui/icon_map.png",
     "aseprite": "aseprite/icon_map.aseprite",
-    "desc": "icon_map",
-    "scale": 4
+    "desc": "icon_map"
   },
   {
     "category": "ui",
     "name": "icon_story",
-    "width": 56,
-    "height": 56,
+    "width": 60,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_story.png",
     "sheet": "ui/icon_story.png",
     "aseprite": "aseprite/icon_story.aseprite",
-    "desc": "icon_story",
-    "scale": 4
+    "desc": "icon_story"
   },
   {
     "category": "ui",
     "name": "icon_camera",
-    "width": 56,
-    "height": 48,
+    "width": 60,
+    "height": 56,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_camera.png",
     "sheet": "ui/icon_camera.png",
     "aseprite": "aseprite/icon_camera.aseprite",
-    "desc": "icon_camera",
-    "scale": 4
+    "desc": "icon_camera"
   },
   {
     "category": "ui",
     "name": "icon_envelope",
-    "width": 56,
-    "height": 44,
+    "width": 60,
+    "height": 48,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_envelope.png",
     "sheet": "ui/icon_envelope.png",
     "aseprite": "aseprite/icon_envelope.aseprite",
-    "desc": "icon_envelope",
-    "scale": 4
+    "desc": "icon_envelope"
   },
   {
     "category": "ui",
     "name": "icon_gift",
-    "width": 56,
-    "height": 56,
+    "width": 60,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_gift.png",
     "sheet": "ui/icon_gift.png",
     "aseprite": "aseprite/icon_gift.aseprite",
-    "desc": "icon_gift",
-    "scale": 4
+    "desc": "icon_gift"
   },
   {
     "category": "ui",
     "name": "icon_music",
-    "width": 40,
-    "height": 56,
+    "width": 44,
+    "height": 60,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_music.png",
     "sheet": "ui/icon_music.png",
     "aseprite": "aseprite/icon_music.aseprite",
-    "desc": "icon_music",
-    "scale": 4
+    "desc": "icon_music"
   },
   {
     "category": "ui",
     "name": "emote_heart",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_heart.png",
     "sheet": "ui/emote_heart.png",
     "aseprite": "aseprite/emote_heart.aseprite",
-    "desc": "emote_heart",
-    "scale": 4
+    "desc": "emote_heart"
   },
   {
     "category": "ui",
     "name": "emote_exclaim",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_exclaim.png",
     "sheet": "ui/emote_exclaim.png",
     "aseprite": "aseprite/emote_exclaim.aseprite",
-    "desc": "emote_exclaim",
-    "scale": 4
+    "desc": "emote_exclaim"
   },
   {
     "category": "ui",
     "name": "emote_music",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_music.png",
     "sheet": "ui/emote_music.png",
     "aseprite": "aseprite/emote_music.aseprite",
-    "desc": "emote_music",
-    "scale": 4
+    "desc": "emote_music"
   },
   {
     "category": "ui",
     "name": "emote_sparkle",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_sparkle.png",
     "sheet": "ui/emote_sparkle.png",
     "aseprite": "aseprite/emote_sparkle.aseprite",
-    "desc": "emote_sparkle",
-    "scale": 4
+    "desc": "emote_sparkle"
   },
   {
     "category": "ui",
     "name": "emote_smile",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_smile.png",
     "sheet": "ui/emote_smile.png",
     "aseprite": "aseprite/emote_smile.aseprite",
-    "desc": "emote_smile",
-    "scale": 4
+    "desc": "emote_smile"
   },
   {
     "category": "ui",
     "name": "emote_dots",
-    "width": 64,
-    "height": 64,
+    "width": 68,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/emote_dots.png",
     "sheet": "ui/emote_dots.png",
     "aseprite": "aseprite/emote_dots.aseprite",
-    "desc": "emote_dots",
-    "scale": 4
+    "desc": "emote_dots"
   },
   {
     "category": "ui",
     "name": "fx_petal",
-    "width": 28,
-    "height": 28,
+    "width": 36,
+    "height": 36,
     "frames": 1,
+    "scale": 4,
     "png": "ui/fx_petal.png",
     "sheet": "ui/fx_petal.png",
     "aseprite": "aseprite/fx_petal.aseprite",
-    "desc": "fx_petal",
-    "scale": 4
+    "desc": "fx_petal"
   },
   {
     "category": "ui",
     "name": "fx_sparkle",
-    "width": 20,
-    "height": 24,
+    "width": 24,
+    "height": 28,
     "frames": 1,
+    "scale": 4,
     "png": "ui/fx_sparkle.png",
     "sheet": "ui/fx_sparkle.png",
     "aseprite": "aseprite/fx_sparkle.aseprite",
-    "desc": "fx_sparkle",
-    "scale": 4
+    "desc": "fx_sparkle"
   },
   {
     "category": "ui",
     "name": "fx_confetti",
-    "width": 40,
-    "height": 40,
+    "width": 44,
+    "height": 44,
     "frames": 1,
+    "scale": 4,
     "png": "ui/fx_confetti.png",
     "sheet": "ui/fx_confetti.png",
     "aseprite": "aseprite/fx_confetti.aseprite",
-    "desc": "fx_confetti",
-    "scale": 4
+    "desc": "fx_confetti"
   },
   {
     "category": "ui",
     "name": "fx_heart",
-    "width": 36,
-    "height": 32,
+    "width": 40,
+    "height": 36,
     "frames": 1,
+    "scale": 4,
     "png": "ui/fx_heart.png",
     "sheet": "ui/fx_heart.png",
     "aseprite": "aseprite/fx_heart.aseprite",
-    "desc": "fx_heart",
-    "scale": 4
+    "desc": "fx_heart"
   },
   {
     "category": "ui",
     "name": "frame_dialog",
-    "width": 536,
-    "height": 176,
+    "width": 544,
+    "height": 180,
     "frames": 1,
+    "scale": 4,
     "png": "ui/frame_dialog.png",
     "sheet": "ui/frame_dialog.png",
     "aseprite": "aseprite/frame_dialog.aseprite",
-    "desc": "Bingkai dialog RPG (9-slice)",
-    "scale": 4
+    "desc": "Bingkai dialog RPG (9-slice)"
   },
   {
     "category": "ui",
     "name": "frame_nametag",
-    "width": 240,
-    "height": 88,
+    "width": 244,
+    "height": 92,
     "frames": 1,
+    "scale": 4,
     "png": "ui/frame_nametag.png",
     "sheet": "ui/frame_nametag.png",
     "aseprite": "aseprite/frame_nametag.aseprite",
-    "desc": "Kotak nama pembicara",
-    "scale": 4
+    "desc": "Kotak nama pembicara"
   },
   {
     "category": "ui",
     "name": "button_normal",
-    "width": 248,
-    "height": 72,
+    "width": 252,
+    "height": 76,
     "frames": 1,
+    "scale": 4,
     "png": "ui/button_normal.png",
     "sheet": "ui/button_normal.png",
     "aseprite": "aseprite/button_normal.aseprite",
-    "desc": "Tombol normal",
-    "scale": 4
+    "desc": "Tombol normal"
   },
   {
     "category": "ui",
     "name": "arrow_next",
-    "width": 60,
-    "height": 36,
+    "width": 64,
+    "height": 40,
     "frames": 1,
+    "scale": 4,
     "png": "ui/arrow_next.png",
     "sheet": "ui/arrow_next.png",
     "aseprite": "aseprite/arrow_next.aseprite",
-    "desc": "Panah lanjut dialog",
-    "scale": 4
+    "desc": "Panah lanjut dialog"
   },
   {
     "category": "ui",
     "name": "cursor_hand",
-    "width": 48,
-    "height": 64,
+    "width": 56,
+    "height": 68,
     "frames": 1,
+    "scale": 4,
     "png": "ui/cursor_hand.png",
     "sheet": "ui/cursor_hand.png",
     "aseprite": "aseprite/cursor_hand.aseprite",
-    "desc": "Kursor tangan",
-    "scale": 4
+    "desc": "Kursor tangan"
   },
   {
     "category": "ui",
     "name": "button_pressed",
-    "width": 248,
-    "height": 68,
+    "width": 252,
+    "height": 72,
     "frames": 1,
+    "scale": 4,
     "png": "ui/button_pressed.png",
     "sheet": "ui/button_pressed.png",
     "aseprite": "aseprite/button_pressed.aseprite",
-    "desc": "Tombol ditekan",
-    "scale": 4
+    "desc": "Tombol ditekan"
   },
   {
     "category": "tiles",
@@ -677,11 +677,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_grass_a.png",
     "sheet": "tiles/tile_grass_a.png",
     "aseprite": "aseprite/tile_grass_a.aseprite",
-    "desc": "Rumput A",
-    "scale": 4
+    "desc": "Rumput A"
   },
   {
     "category": "tiles",
@@ -689,11 +689,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_grass_b.png",
     "sheet": "tiles/tile_grass_b.png",
     "aseprite": "aseprite/tile_grass_b.aseprite",
-    "desc": "Rumput B",
-    "scale": 4
+    "desc": "Rumput B"
   },
   {
     "category": "tiles",
@@ -701,11 +701,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_grass_c.png",
     "sheet": "tiles/tile_grass_c.png",
     "aseprite": "aseprite/tile_grass_c.aseprite",
-    "desc": "Rumput C",
-    "scale": 4
+    "desc": "Rumput C"
   },
   {
     "category": "tiles",
@@ -713,11 +713,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_grass_flowers.png",
     "sheet": "tiles/tile_grass_flowers.png",
     "aseprite": "aseprite/tile_grass_flowers.aseprite",
-    "desc": "Rumput bunga putih-pink",
-    "scale": 4
+    "desc": "Rumput bunga putih-pink"
   },
   {
     "category": "tiles",
@@ -725,11 +725,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_marble.png",
     "sheet": "tiles/tile_marble.png",
     "aseprite": "aseprite/tile_marble.aseprite",
-    "desc": "Lantai marmer putih",
-    "scale": 4
+    "desc": "Lantai marmer putih"
   },
   {
     "category": "tiles",
@@ -737,11 +737,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_rose_aisle.png",
     "sheet": "tiles/tile_rose_aisle.png",
     "aseprite": "aseprite/tile_rose_aisle.aseprite",
-    "desc": "Karpet putih kelopak mawar",
-    "scale": 4
+    "desc": "Karpet putih kelopak mawar"
   },
   {
     "category": "tiles",
@@ -749,11 +749,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_water.png",
     "sheet": "tiles/tile_water.png",
     "aseprite": "aseprite/tile_water.aseprite",
-    "desc": "Air kolam",
-    "scale": 4
+    "desc": "Air kolam"
   },
   {
     "category": "tiles",
@@ -761,11 +761,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_stone_path.png",
     "sheet": "tiles/tile_stone_path.png",
     "aseprite": "aseprite/tile_stone_path.aseprite",
-    "desc": "Jalan batu taman",
-    "scale": 4
+    "desc": "Jalan batu taman"
   },
   {
     "category": "tiles",
@@ -773,11 +773,11 @@
     "width": 64,
     "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tile_carpet_red.png",
     "sheet": "tiles/tile_carpet_red.png",
     "aseprite": "aseprite/tile_carpet_red.aseprite",
-    "desc": "Karpet merah list emas (lurus)",
-    "scale": 4
+    "desc": "Karpet merah list emas (lurus)"
   },
   {
     "category": "tiles",
@@ -785,11 +785,11 @@
     "width": 192,
     "height": 192,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/tileset_sand_autotile.png",
     "sheet": "tiles/tileset_sand_autotile.png",
     "aseprite": "aseprite/tileset_sand_autotile.aseprite",
-    "desc": "Autotile jalan pasir 3\u00d73 (sudut, tepi, tengah)",
-    "scale": 4
+    "desc": "Autotile jalan pasir 3\u00d73 (sudut, tepi, tengah)"
   },
   {
     "category": "tiles",
@@ -797,11 +797,11 @@
     "width": 48,
     "height": 48,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/obj_bush.png",
     "sheet": "tiles/obj_bush.png",
     "aseprite": "aseprite/obj_bush.aseprite",
-    "desc": "Semak bulat",
-    "scale": 4
+    "desc": "Semak bulat"
   },
   {
     "category": "tiles",
@@ -809,131 +809,131 @@
     "width": 48,
     "height": 148,
     "frames": 1,
+    "scale": 4,
     "png": "tiles/obj_hedge.png",
     "sheet": "tiles/obj_hedge.png",
     "aseprite": "aseprite/obj_hedge.aseprite",
-    "desc": "Pagar tanaman tinggi",
-    "scale": 4
+    "desc": "Pagar tanaman tinggi"
   },
   {
     "category": "characters",
     "name": "crew_photographer",
-    "width": 60,
-    "height": 132,
+    "width": 64,
+    "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_photographer.png",
     "sheet": "characters/crew_photographer.png",
     "aseprite": "aseprite/crew_photographer.aseprite",
-    "desc": "Fotografer pernikahan",
-    "scale": 4
+    "desc": "Fotografer pernikahan"
   },
   {
     "category": "characters",
     "name": "crew_videographer",
-    "width": 100,
-    "height": 132,
+    "width": 104,
+    "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_videographer.png",
     "sheet": "characters/crew_videographer.png",
     "aseprite": "aseprite/crew_videographer.aseprite",
-    "desc": "Videografer acara",
-    "scale": 4
+    "desc": "Videografer acara"
   },
   {
     "category": "characters",
     "name": "crew_coordinator_hijab",
     "width": 64,
-    "height": 128,
+    "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_coordinator_hijab.png",
     "sheet": "characters/crew_coordinator_hijab.png",
     "aseprite": "aseprite/crew_coordinator_hijab.aseprite",
-    "desc": "Koordinator acara berhijab",
-    "scale": 4
+    "desc": "Koordinator acara berhijab"
   },
   {
     "category": "characters",
     "name": "crew_emcee",
     "width": 64,
-    "height": 136,
+    "height": 144,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_emcee.png",
     "sheet": "characters/crew_emcee.png",
     "aseprite": "aseprite/crew_emcee.aseprite",
-    "desc": "Pembawa acara dengan mikrofon",
-    "scale": 4
+    "desc": "Pembawa acara dengan mikrofon"
   },
   {
     "category": "characters",
     "name": "crew_chef",
-    "width": 76,
-    "height": 140,
+    "width": 80,
+    "height": 144,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_chef.png",
     "sheet": "characters/crew_chef.png",
     "aseprite": "aseprite/crew_chef.aseprite",
-    "desc": "Koki katering",
-    "scale": 4
+    "desc": "Koki katering"
   },
   {
     "category": "characters",
     "name": "crew_singer_kebaya",
-    "width": 76,
-    "height": 132,
+    "width": 80,
+    "height": 140,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_singer_kebaya.png",
     "sheet": "characters/crew_singer_kebaya.png",
     "aseprite": "aseprite/crew_singer_kebaya.aseprite",
-    "desc": "Penyanyi berkebaya",
-    "scale": 4
+    "desc": "Penyanyi berkebaya"
   },
   {
     "category": "props",
     "name": "tea_cart",
-    "width": 136,
-    "height": 116,
+    "width": 148,
+    "height": 124,
     "frames": 1,
+    "scale": 4,
     "png": "props/tea_cart.png",
     "sheet": "props/tea_cart.png",
     "aseprite": "aseprite/tea_cart.aseprite",
-    "desc": "Gerobak teh",
-    "scale": 4
+    "desc": "Gerobak teh"
   },
   {
     "category": "props",
     "name": "gamelan_gong",
-    "width": 132,
-    "height": 132,
+    "width": 144,
+    "height": 144,
     "frames": 1,
+    "scale": 4,
     "png": "props/gamelan_gong.png",
     "sheet": "props/gamelan_gong.png",
     "aseprite": "aseprite/gamelan_gong.aseprite",
-    "desc": "Gong gamelan",
-    "scale": 4
+    "desc": "Gong gamelan"
   },
   {
     "category": "props",
     "name": "rattan_lounge_chair",
-    "width": 112,
-    "height": 148,
+    "width": 124,
+    "height": 160,
     "frames": 1,
+    "scale": 4,
     "png": "props/rattan_lounge_chair.png",
     "sheet": "props/rattan_lounge_chair.png",
     "aseprite": "aseprite/rattan_lounge_chair.aseprite",
-    "desc": "Kursi santai rotan",
-    "scale": 4
+    "desc": "Kursi santai rotan"
   },
   {
     "category": "props",
     "name": "woven_parasol",
-    "width": 124,
-    "height": 156,
+    "width": 136,
+    "height": 168,
     "frames": 1,
+    "scale": 4,
     "png": "props/woven_parasol.png",
     "sheet": "props/woven_parasol.png",
     "aseprite": "aseprite/woven_parasol.aseprite",
-    "desc": "Payung anyaman",
-    "scale": 4
+    "desc": "Payung anyaman"
   },
   {
     "category": "backgrounds",
@@ -1035,133 +1035,133 @@
     "category": "characters",
     "name": "guest_bridesmaid",
     "width": 60,
-    "height": 128,
+    "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_bridesmaid.png",
     "sheet": "characters/guest_bridesmaid.png",
     "aseprite": "aseprite/guest_bridesmaid.aseprite",
-    "desc": "Pendamping pengantin wanita dengan buket",
-    "scale": 4
+    "desc": "Pendamping pengantin wanita dengan buket"
   },
   {
     "category": "characters",
     "name": "guest_best_man",
-    "width": 56,
-    "height": 128,
+    "width": 52,
+    "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_best_man.png",
     "sheet": "characters/guest_best_man.png",
     "aseprite": "aseprite/guest_best_man.aseprite",
-    "desc": "Pendamping pengantin pria",
-    "scale": 4
+    "desc": "Pendamping pengantin pria"
   },
   {
     "category": "characters",
     "name": "guest_wheelchair",
-    "width": 84,
-    "height": 124,
+    "width": 80,
+    "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_wheelchair.png",
     "sheet": "characters/guest_wheelchair.png",
     "aseprite": "aseprite/guest_wheelchair.aseprite",
-    "desc": "Tamu pengguna kursi roda",
-    "scale": 4
+    "desc": "Tamu pengguna kursi roda"
   },
   {
     "category": "characters",
     "name": "guest_elder_hijab",
     "width": 56,
-    "height": 124,
+    "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "characters/guest_elder_hijab.png",
     "sheet": "characters/guest_elder_hijab.png",
     "aseprite": "aseprite/guest_elder_hijab.aseprite",
-    "desc": "Tamu lansia berhijab",
-    "scale": 4
+    "desc": "Tamu lansia berhijab"
   },
   {
     "category": "characters",
     "name": "musician_angklung",
-    "width": 76,
-    "height": 132,
+    "width": 72,
+    "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/musician_angklung.png",
     "sheet": "characters/musician_angklung.png",
     "aseprite": "aseprite/musician_angklung.aseprite",
-    "desc": "Pemain angklung",
-    "scale": 4
+    "desc": "Pemain angklung"
   },
   {
     "category": "characters",
     "name": "musician_violin",
-    "width": 92,
-    "height": 132,
+    "width": 88,
+    "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/musician_violin.png",
     "sheet": "characters/musician_violin.png",
     "aseprite": "aseprite/musician_violin.aseprite",
-    "desc": "Pemain biola",
-    "scale": 4
+    "desc": "Pemain biola"
   },
   {
     "category": "characters",
     "name": "crew_florist",
-    "width": 76,
-    "height": 132,
+    "width": 72,
+    "height": 124,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_florist.png",
     "sheet": "characters/crew_florist.png",
     "aseprite": "aseprite/crew_florist.aseprite",
-    "desc": "Perangkai bunga membawa keranjang",
-    "scale": 4
+    "desc": "Perangkai bunga membawa keranjang"
   },
   {
     "category": "characters",
     "name": "crew_barista",
     "width": 60,
-    "height": 136,
+    "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_barista.png",
     "sheet": "characters/crew_barista.png",
     "aseprite": "aseprite/crew_barista.aseprite",
-    "desc": "Barista membawa kopi",
-    "scale": 4
+    "desc": "Barista membawa kopi"
   },
   {
     "category": "characters",
     "name": "crew_usher",
     "width": 68,
-    "height": 136,
+    "height": 128,
     "frames": 1,
+    "scale": 4,
     "png": "characters/crew_usher.png",
     "sheet": "characters/crew_usher.png",
     "aseprite": "aseprite/crew_usher.aseprite",
-    "desc": "Penerima tamu membawa denah tempat duduk",
-    "scale": 4
+    "desc": "Penerima tamu membawa denah tempat duduk"
   },
   {
     "category": "props",
     "name": "angklung_rack",
-    "width": 156,
-    "height": 132,
+    "width": 144,
+    "height": 124,
     "frames": 1,
+    "scale": 4,
     "png": "props/angklung_rack.png",
     "sheet": "props/angklung_rack.png",
     "aseprite": "aseprite/angklung_rack.aseprite",
-    "desc": "Rak angklung bambu",
-    "scale": 4
+    "desc": "Rak angklung bambu"
   },
   {
     "category": "props",
     "name": "brass_floor_lantern",
-    "width": 56,
-    "height": 152,
+    "width": 48,
+    "height": 136,
     "frames": 1,
+    "scale": 4,
     "png": "props/brass_floor_lantern.png",
     "sheet": "props/brass_floor_lantern.png",
     "aseprite": "aseprite/brass_floor_lantern.aseprite",
-    "desc": "Lentera kuningan berdiri",
-    "scale": 4
+    "desc": "Lentera kuningan berdiri"
   },
   {
     "category": "props",
@@ -1169,154 +1169,154 @@
     "width": 144,
     "height": 120,
     "frames": 1,
+    "scale": 4,
     "png": "props/orchid_planter.png",
     "sheet": "props/orchid_planter.png",
     "aseprite": "aseprite/orchid_planter.aseprite",
-    "desc": "Pot anggrek putih dan ungu",
-    "scale": 4
+    "desc": "Pot anggrek putih dan ungu"
   },
   {
     "category": "props",
     "name": "batik_favor_table",
-    "width": 156,
-    "height": 96,
+    "width": 164,
+    "height": 100,
     "frames": 1,
+    "scale": 4,
     "png": "props/batik_favor_table.png",
     "sheet": "props/batik_favor_table.png",
     "aseprite": "aseprite/batik_favor_table.aseprite",
-    "desc": "Meja suvenir berlapis kain batik",
-    "scale": 4
+    "desc": "Meja suvenir berlapis kain batik"
   },
   {
     "category": "props",
     "name": "wooden_aisle_bench",
-    "width": 180,
-    "height": 88,
+    "width": 192,
+    "height": 92,
     "frames": 1,
+    "scale": 4,
     "png": "props/wooden_aisle_bench.png",
     "sheet": "props/wooden_aisle_bench.png",
     "aseprite": "aseprite/wooden_aisle_bench.aseprite",
-    "desc": "Bangku kayu untuk lorong upacara",
-    "scale": 4
+    "desc": "Bangku kayu untuk lorong upacara"
   },
   {
     "category": "props",
     "name": "seating_chart_easel",
-    "width": 100,
-    "height": 140,
+    "width": 96,
+    "height": 132,
     "frames": 1,
+    "scale": 4,
     "png": "props/seating_chart_easel.png",
     "sheet": "props/seating_chart_easel.png",
     "aseprite": "aseprite/seating_chart_easel.aseprite",
-    "desc": "Papan denah tempat duduk",
-    "scale": 4
+    "desc": "Papan denah tempat duduk"
   },
   {
     "category": "props",
     "name": "vintage_gramophone",
-    "width": 100,
-    "height": 120,
+    "width": 116,
+    "height": 140,
     "frames": 1,
+    "scale": 4,
     "png": "props/vintage_gramophone.png",
     "sheet": "props/vintage_gramophone.png",
     "aseprite": "aseprite/vintage_gramophone.aseprite",
-    "desc": "Gramofon antik bercorong kuningan",
-    "scale": 4
+    "desc": "Gramofon antik bercorong kuningan"
   },
   {
     "category": "props",
     "name": "wedding_suitcases",
-    "width": 132,
-    "height": 108,
+    "width": 140,
+    "height": 116,
     "frames": 1,
+    "scale": 4,
     "png": "props/wedding_suitcases.png",
     "sheet": "props/wedding_suitcases.png",
     "aseprite": "aseprite/wedding_suitcases.aseprite",
-    "desc": "Tumpukan koper pengantin",
-    "scale": 4
+    "desc": "Tumpukan koper pengantin"
   },
   {
     "category": "props",
     "name": "floral_footbridge",
-    "width": 248,
-    "height": 116,
+    "width": 204,
+    "height": 96,
     "frames": 1,
+    "scale": 4,
     "png": "props/floral_footbridge.png",
     "sheet": "props/floral_footbridge.png",
     "aseprite": "aseprite/floral_footbridge.aseprite",
-    "desc": "Jembatan kayu berhias bunga",
-    "scale": 4
+    "desc": "Jembatan kayu berhias bunga"
   },
   {
     "category": "ui",
     "name": "icon_rsvp",
-    "width": 84,
+    "width": 88,
     "height": 76,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_rsvp.png",
     "sheet": "ui/icon_rsvp.png",
     "aseprite": "aseprite/icon_rsvp.aseprite",
-    "desc": "Konfirmasi kehadiran",
-    "scale": 4
+    "desc": "Konfirmasi kehadiran"
   },
   {
     "category": "ui",
     "name": "icon_dress_code",
-    "width": 84,
-    "height": 48,
+    "width": 96,
+    "height": 56,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_dress_code.png",
     "sheet": "ui/icon_dress_code.png",
     "aseprite": "aseprite/icon_dress_code.aseprite",
-    "desc": "Ketentuan busana",
-    "scale": 4
+    "desc": "Ketentuan busana"
   },
   {
     "category": "ui",
     "name": "icon_menu",
-    "width": 84,
-    "height": 60,
+    "width": 92,
+    "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_menu.png",
     "sheet": "ui/icon_menu.png",
     "aseprite": "aseprite/icon_menu.aseprite",
-    "desc": "Menu hidangan",
-    "scale": 4
+    "desc": "Menu hidangan"
   },
   {
     "category": "ui",
     "name": "icon_accessibility",
-    "width": 72,
+    "width": 76,
     "height": 84,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_accessibility.png",
     "sheet": "ui/icon_accessibility.png",
     "aseprite": "aseprite/icon_accessibility.aseprite",
-    "desc": "Akses kursi roda",
-    "scale": 4
+    "desc": "Akses kursi roda"
   },
   {
     "category": "ui",
     "name": "icon_shuttle",
-    "width": 84,
-    "height": 52,
+    "width": 104,
+    "height": 64,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_shuttle.png",
     "sheet": "ui/icon_shuttle.png",
     "aseprite": "aseprite/icon_shuttle.aseprite",
-    "desc": "Bus antar-jemput",
-    "scale": 4
+    "desc": "Bus antar-jemput"
   },
   {
     "category": "ui",
     "name": "icon_livestream",
-    "width": 84,
-    "height": 48,
+    "width": 96,
+    "height": 56,
     "frames": 1,
+    "scale": 4,
     "png": "ui/icon_livestream.png",
     "sheet": "ui/icon_livestream.png",
     "aseprite": "aseprite/icon_livestream.aseprite",
-    "desc": "Siaran langsung",
-    "scale": 4
+    "desc": "Siaran langsung"
   }
 ]

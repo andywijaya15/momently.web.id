@@ -57,7 +57,7 @@ background:#2a2f42 repeating-conic-gradient(#232838 0 25%,transparent 0 50%) 0 0
 <header><div><h1>MOMENTLY · ASET PIXEL ART</h1>
 <p>__COUNT__ aset original bergaya GBA. Tidak ada karakter atau aset Pokémon/Nintendo. Setiap aset punya file <code>.png</code> dan <code>.aseprite</code>, ditambah <code>_sheet.png</code> serta <code>_sheet.json</code> untuk aset beranimasi.</p></div></header>
 <div class="stage">
-  <div class="screen"><canvas id="scene" width="240" height="320"></canvas></div>
+  <div class="screen"><canvas id="scene" width="960" height="1280"></canvas></div>
   <div>
     <div class="tabs">
       <button class="on" data-s="outdoor">Halaman gedung</button><button data-s="indoor">Ballroom pelaminan</button>
@@ -71,15 +71,15 @@ __CARDS__
 <script>
 const A=__ASSETS__;const I={};
 const ready=Promise.all(Object.entries(A).map(([k,v])=>new Promise(r=>{const im=new Image();im.onload=r;im.src=v.src;I[k]=im;})));
-const c=document.getElementById('scene'),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+const c=document.getElementById('scene'),x=c.getContext('2d');x.imageSmoothingEnabled=false;const S=4;
 let scene='outdoor',couple='modern',t=0;
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{scene=b.dataset.s;document.querySelectorAll('[data-s]').forEach(o=>o.classList.toggle('on',o===b));walkY=0;});
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{couple=b.dataset.c;document.querySelectorAll('[data-c]').forEach(o=>o.classList.toggle('on',o===b));});
-function spr(n,X,Y,fr=0,flip=false){const a=A[n];if(!a)return;const f=fr%a.f,w=a.w/a.scale,h=a.h/a.scale;x.save();if(flip){x.translate(X+w,Y);x.scale(-1,1);X=0;Y=0;}x.drawImage(I[n],f*a.w,0,a.w,a.h,Math.round(X),Math.round(Y),w,h);x.restore();}
+function spr(n,X,Y,fr=0,flip=false){const a=A[n];if(!a)return;const f=fr%a.f,w=a.w/a.scale,h=a.h/a.scale;x.save();if(flip){x.translate((X+w)*S,Y*S);x.scale(-1,1);X=0;Y=0;}x.drawImage(I[n],f*a.w,0,a.w,a.h,Math.round(X*S),Math.round(Y*S),w*S,h*S);x.restore();}
 function tileFill(n,x0,y0,x1,y1){for(let y=y0;y<y1;y+=16)for(let X=x0;X<x1;X+=16)spr(n,X,y);}
 const petals=Array.from({length:18},()=>({x:Math.random()*240,y:Math.random()*320,v:.25+Math.random()*.4,p:Math.random()*6}));
 let walkY=0;
-function dialog(name,text){spr('frame_dialog',53,268);x.save();x.font='7px "Press Start 2P"';x.fillStyle='#7a1f2b';x.fillText(name,62,281);x.fillStyle='#3a2a20';x.fillText(text,62,295);x.restore();}
+function dialog(name,text){spr('frame_dialog',53,268);x.save();x.font=(7*S)+'px "Press Start 2P"';x.fillStyle='#7a1f2b';x.fillText(name,62*S,281*S);x.fillStyle='#3a2a20';x.fillText(text,62*S,295*S);x.restore();}
 function drawOutdoor(){
   const g=['tile_grass_a','tile_grass_b','tile_grass_c'];
   for(let y=0;y<320;y+=16)for(let X=0;X<240;X+=16)spr(((X*7+y*3)/16)%9===0?'tile_grass_flowers':g[((X+y)/16)%3],X,y);
@@ -112,7 +112,7 @@ function drawIndoor(){
   spr('guest_man_batik',112,224,0);spr('guest_woman_dress',124,226,0);
   dialog('RAKA & NADYA','Terima kasih sudah datang!');
 }
-function loop(){t++;x.clearRect(0,0,240,320);scene==='outdoor'?drawOutdoor():drawIndoor();
+function loop(){t++;x.clearRect(0,0,960,1280);scene==='outdoor'?drawOutdoor():drawIndoor();
   petals.forEach(p=>{p.y+=p.v;p.p+=.05;if(p.y>320){p.y=-8;p.x=Math.random()*240;}spr(p.p%6<3?'fx_petal':'fx_heart',p.x+Math.sin(p.p)*6,p.y);});
   if(t%40<20)spr('fx_sparkle',150,20);requestAnimationFrame(loop);}
 ready.then(()=>{loop();

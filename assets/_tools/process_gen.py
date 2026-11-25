@@ -1,8 +1,7 @@
-"""Slice AI-generated pixel-art sheets (magenta bg) into clean native-res assets.
+"""Slice AI-generated pixel-art sheets (magenta bg) into clean HD pixel-art assets.
 
-Usage: python3 process_gen.py <input.jpg|png> <category> <name1,name2,...> [--grid RxC] [--scale N]
-Objects are found as connected components, ordered top-to-bottom then left-to-right.
---grid RxC treats the components as animation frames: R rows (animations) x C frames.
+Usage: python3 process_gen.py <input.jpg|png> <category> <name1,name2,...> [--grid RxC] [--cells RxC] [--scale N]
+Exports at 4x scene scale with 2x internal HD pixel density (4x more real pixel detail than 1x GBA).
 """
 import sys, json, struct, zlib
 from pathlib import Path
@@ -12,12 +11,31 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPORT_SCALE = 4
+HD_DENSITY = 2
+PIXEL_UP = EXPORT_SCALE // HD_DENSITY
 
 
 def magenta_mask(arr):
     r, g, b = arr[..., 0].astype(int), arr[..., 1].astype(int), arr[..., 2].astype(int)
-    # magenta = high R, high B, low G (tolerant to JPEG noise)
-    return (r > 170) & (b > 170) & (g < 110)
+    # Catch #FF00FF and JPEG magenta bleed
+    return (r > 155) & (b > 145) & (g < 120) & ((r - g) > 55) & ((b - g) > 45)
+
+
+def defringe_rgba(arr):
+    """Strip any residual JPEG magenta halo on the 1px boundary touching transparency."""
+    out = arr.copy()
+    alpha = out[..., 3] > 0
+    eroded = ndimage.binary_erosion(alpha, iterations=1)
+    border = alpha & (~eroded)
+    r, g, b = out[..., 0].astype(int), out[..., 1].astype(int), out[..., 2].astype(int)
+    # Outer border pixels with strong purple/magenta cast from JPEG ringing
+    mag_cast = border & ((r - g) > 38) & ((b - g) > 32)
+    bright_bleed = mag_cast & (r > 135) & (b > 135) & (g < 115)
+    out[bright_bleed, 3] = 0
+    dark_bleed = mag_cast & (~bright_bleed) & (g < 95)
+    out[dark_bleed, 0] = np.clip(g[dark_bleed] + 10, 0, 255)
+    out[dark_bleed, 2] = np.clip(g[dark_bleed] + 14, 0, 255)
+    return out
 
 
 def detect_scale(crop_rgb, mask):
@@ -37,34 +55,38 @@ def detect_scale(crop_rgb, mask):
     best, best_score = 1, -1
     for s in range(3, 21):
         score = sum(1 for r in runs if abs(r / s - round(r / s)) < 0.18 and round(r / s) >= 1) / len(runs)
-        score *= 1 + 0.02 * s  # prefer larger blocks when tie
+        score *= 1 + 0.02 * s
         if score > best_score:
             best, best_score = s, score
     return best
 
 
 def downsample(crop_rgba, s):
+    """Downsample by factor s/HD_DENSITY using block-median of opaque pixels."""
+    eff_s = max(1.0, float(s) / HD_DENSITY)
     h, w = crop_rgba.shape[:2]
-    nh, nw = max(1, round(h / s)), max(1, round(w / s))
+    nh = max(2, int(round(h / eff_s)))
+    nw = max(2, int(round(w / eff_s)))
+    # Ensure even dimensions so 2x upscale matches 4x grid cleanly
+    if nh % 2: nh += 1
+    if nw % 2: nw += 1
     out = np.zeros((nh, nw, 4), np.uint8)
     for y in range(nh):
+        y0, y1 = int(y * h / nh), max(int(y * h / nh) + 1, int((y + 1) * h / nh))
         for x in range(nw):
-            y0, y1 = int(y * h / nh), int((y + 1) * h / nh)
-            x0, x1 = int(x * w / nw), int((x + 1) * w / nw)
+            x0, x1 = int(x * w / nw), max(int(x * w / nw) + 1, int((x + 1) * w / nw))
             block = crop_rgba[y0:y1, x0:x1]
             a = block[..., 3] > 0
-            if a.mean() < 0.5:
+            if a.mean() < 0.45:
                 continue
-            # median of opaque pixels kills JPEG ringing
             out[y, x, :3] = np.median(block[a][:, :3], axis=0)
             out[y, x, 3] = 255
-    return out
+    return defringe_rgba(out)
 
 
-def quantize(img, colors=32):
+def quantize(img, colors=48):
     rgb = img.convert("RGB").quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-    out = Image.merge("RGBA", (*rgb.split(), img.getchannel("A")))
-    return out
+    return Image.merge("RGBA", (*rgb.split(), img.getchannel("A")))
 
 
 def save_aseprite(frames, path, duration=150, layer="Layer"):
@@ -94,12 +116,13 @@ def export(category, name, frames, desc):
     out.mkdir(parents=True, exist_ok=True)
     (ROOT / "aseprite").mkdir(exist_ok=True)
     w = max(f.width for f in frames); h = max(f.height for f in frames)
-    # bottom-center align frames on a common canvas so animation doesn't jitter
+    if w % 2: w += 1
+    if h % 2: h += 1
     norm = []
     for f in frames:
         c = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         c.paste(f, ((w - f.width) // 2, h - f.height))
-        norm.append(c.resize((w * EXPORT_SCALE, h * EXPORT_SCALE), Image.Resampling.NEAREST))
+        norm.append(c.resize((w * PIXEL_UP, h * PIXEL_UP), Image.Resampling.NEAREST))
     w, h = norm[0].size
     norm[0].save(out / f"{name}.png")
     entry = {"category": category, "name": name, "width": w, "height": h, "frames": len(norm), "scale": EXPORT_SCALE,
@@ -133,7 +156,6 @@ def extract_cells(path, rows, cols, scale, min_area=150):
             m = fg[ys:ye, xs:xe]
             if m.sum() < min_area:
                 continue
-            # keep the largest blob plus anything close to it (drops stray JPEG specks)
             lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=4))
             sizes = ndimage.sum(m, lab, range(1, n + 1))
             keep = (lab == (int(np.argmax(sizes)) + 1)) & m
@@ -149,9 +171,7 @@ def extract_cells(path, rows, cols, scale, min_area=150):
 
 def extract(path, min_area=150, force_scale=None):
     arr = np.array(Image.open(path).convert("RGB"))
-    fg = ~magenta_mask(arr)
-    fg = ndimage.binary_opening(fg, iterations=1)
-    # merge pieces of the same object (e.g. sparkle next to ring) with a small dilation
+    fg = ndimage.binary_opening(~magenta_mask(arr), iterations=1)
     lab, n = ndimage.label(ndimage.binary_dilation(fg, iterations=6))
     objs = []
     for sl in ndimage.find_objects(lab):
@@ -159,7 +179,6 @@ def extract(path, min_area=150, force_scale=None):
         if m.sum() < min_area:
             continue
         objs.append((sl, m))
-    # sort into rows: top-to-bottom bands, then left-to-right
     objs.sort(key=lambda o: o[0][0].start)
     rows, cur = [], []
     for o in objs:
@@ -192,10 +211,10 @@ if __name__ == "__main__":
         if a == "--desc": descs = json.loads(sys.argv[i + 1])
     if cells:
         imgs = extract_cells(src, *cells, scale)
-        print(f"{src}: {len(imgs)} objects, scale={scale}, sizes={[im.size for im in imgs]}")
+        print(f"{src}: {len(imgs)} objects, scale={scale}, hd_sizes={[im.size for im in imgs]}")
     else:
         imgs, s, row_sizes = extract(src, force_scale=scale)
-        print(f"{src}: {len(imgs)} objects, scale={s}, rows={row_sizes}, sizes={[im.size for im in imgs]}")
+        print(f"{src}: {len(imgs)} objects, scale={s}, rows={row_sizes}, hd_sizes={[im.size for im in imgs]}")
     if take:
         imgs = [imgs[i] for i in take]
     entries = []
@@ -212,5 +231,10 @@ if __name__ == "__main__":
             entries.append(export(category, n, [im], descs.get(n, n)))
     cat = ROOT / "catalog.json"
     old = json.loads(cat.read_text()) if cat.exists() else []
-    keep = [e for e in old if e["name"] not in {x["name"] for x in entries}]
-    cat.write_text(json.dumps(keep + entries, indent=2))
+    old_descs = {e["name"]: e["desc"] for e in old}
+    for e in entries:
+        if e["desc"] == e["name"] and e["name"] in old_descs:
+            e["desc"] = old_descs[e["name"]]
+    name_map = {x["name"]: x for x in entries}
+    updated = [name_map.pop(e["name"], e) for e in old] + list(name_map.values())
+    cat.write_text(json.dumps(updated, indent=2))
