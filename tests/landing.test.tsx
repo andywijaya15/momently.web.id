@@ -15,7 +15,7 @@ describe("Landing WorldScene and RpgDialogBox", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders WorldScene with background-image from venue asset and 3 world-sprite images", () => {
+  it("renders WorldScene with background-image on 6:5 stage from venue asset and 3 world-sprite images", () => {
     const { container } = render(
       <WorldScene
         venue="venue_beach_ceremony"
@@ -26,11 +26,13 @@ describe("Landing WorldScene and RpgDialogBox", () => {
       </WorldScene>
     );
     const section = container.querySelector(".world-scene") as HTMLElement | null;
+    const stage = container.querySelector(".world-scene-stage") as HTMLElement | null;
     expect(section).not.toBeNull();
+    expect(stage).not.toBeNull();
     expect(section?.getAttribute("data-venue")).toBe("venue_beach_ceremony");
-    expect(section?.style.backgroundImage).toContain("venue_beach_ceremony.png");
-    const sprites = container.querySelectorAll("img.world-sprite");
-    expect(sprites.length).toBe(3);
+    expect(stage?.style.backgroundImage).toContain("venue_beach_ceremony.png");
+    const sprites = stage?.querySelectorAll("img.world-sprite");
+    expect(sprites?.length).toBe(3);
   });
 
   it("renders full text immediately in RpgDialogBox when prefers-reduced-motion is enabled", () => {

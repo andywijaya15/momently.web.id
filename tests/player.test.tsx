@@ -1,38 +1,216 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, within, cleanup, waitFor } from "@testing-library/react";
 import { InvitationPlayer } from "../src/components/rpg/InvitationPlayer";
 import { DEMO_BUNDLE } from "../src/db/seed";
+import type { InvitationBundle } from "../src/types";
 
-describe("InvitationPlayer 6-Chapter Guided Story-Walk", () => {
-  it("renders Cover overlay with guest name, opens Chapter 1 on click, navigates via 6-icon dock, and opens gift chest on copy", async () => {
-    const onRsvp = vi.fn().mockResolvedValue(undefined);
-    render(
-      <InvitationPlayer
-        bundle={DEMO_BUNDLE}
-        guestName="Budi & Keluarga"
-        onSubmitRsvp={onRsvp}
-      />
+describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Preview", () => {
+  beforeEach(() => {
+    if (typeof HTMLDialogElement !== "undefined") {
+      HTMLDialogElement.prototype.showModal = function showModal() {
+        this.setAttribute("open", "");
+      };
+      HTMLDialogElement.prototype.close = function close() {
+        this.removeAttribute("open");
+      };
+    }
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("opens from cover to stage without modal, opens all 6 side menus in modal, and cycles chapters", () => {
+    const { container } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi & Keluarga" />
     );
 
-    // Cover screen shows guest name & Buka Undangan button
     expect(screen.getAllByText(/Budi & Keluarga/i).length).toBeGreaterThan(0);
-    const openBtn = screen.getByRole("button", { name: /BUKA UNDANGAN/i });
-    fireEvent.click(openBtn);
+    // Side nav inactive before opening cover
+    expect(screen.queryByRole("navigation", { name: "Menu Detail Undangan" })).toBeNull();
 
-    // Chapter 1 (Mempelai) active
-    expect(screen.getByText(/Raka Pratama/i)).toBeTruthy();
-    expect(screen.getByText(/Nadya Kusuma/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
 
-    // Jump to Chapter 2 (Acara) via Quick Icon Dock
-    fireEvent.click(screen.getByRole("button", { name: /Acara/i }));
-    expect(screen.getAllByText(/Buka Google Maps/i).length).toBeGreaterThan(0);
+    // Stage is open, modal is NOT open yet
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    expect(dialog.open).toBe(false);
 
-    // Jump to Chapter 6 (Amplop) and trigger chest open by copying bank account
-    fireEvent.click(screen.getByRole("button", { name: /Amplop/i }));
-    const copyBtn = screen.getAllByRole("button", { name: /Salin Rekening/i })[0];
-    fireEvent.click(copyBtn);
-    expect(screen.getByText(/Tersalin!/i)).toBeTruthy();
+    // Lanjut babak cycles 1 -> 2 -> ... -> 6 -> 1 without opening modal
+    const nextBtn = screen.getByRole("button", { name: /Lanjut babak/i });
+    fireEvent.click(nextBtn);
+    expect(screen.getByText(/Rangkaian acara dilaksanakan pada/i)).toBeTruthy();
+    expect(dialog.open).toBe(false);
+    for (let i = 0; i < 5; i++) fireEvent.click(nextBtn);
+    expect(screen.getByText(/mari sambut kedua mempelai/i)).toBeTruthy();
+
+    // Test all 6 side menu buttons
+    const sideCases: Array<[string, RegExp]> = [
+      ["Mempelai", /Raka Pratama/i],
+      ["Acara", /Buka Google Maps/i],
+      ["Kisah", /Pertemuan Pertama/i],
+      ["Galeri", /Sesi Prewedding/i],
+      ["RSVP", /Kirim RSVP/i],
+      ["Amplop", /Salin Rekening/i],
+    ];
+    for (const [btnName, expectedText] of sideCases) {
+      const btn = screen.getByRole("button", { name: btnName });
+      fireEvent.click(btn);
+      expect(dialog.open).toBe(true);
+      expect(within(dialog).getAllByText(expectedText).length).toBeGreaterThan(0);
+
+      if (btnName === "Amplop") {
+        fireEvent.click(within(dialog).getAllByRole("button", { name: /Salin Rekening/i })[0]);
+        expect(within(dialog).getByText(/Tersalin!/i)).toBeTruthy();
+      }
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+      expect(dialog.open).toBe(false);
+    }
+  });
+
+  it("handles Gallery IDs, boundaries, two-level Escape, broken images, and empty album", () => {
+    const duplicateUrlBundle: InvitationBundle = {
+      ...DEMO_BUNDLE,
+      gallery_photos: [
+        { id: "p-1", invitation_id: "inv-1", url: "/assets/backgrounds/venue_art_deco_ballroom.png", caption: "Foto Pertama", sort_order: 0 },
+        { id: "p-2", invitation_id: "inv-1", url: "/assets/backgrounds/venue_art_deco_ballroom.png", caption: "Foto Kedua (URL Sama)", sort_order: 1 },
+        { id: "p-3", invitation_id: "inv-1", url: "/broken-image.png", caption: "", sort_order: 2 },
+      ],
+    };
+
+    const { container, rerender } = render(
+      <InvitationPlayer bundle={duplicateUrlBundle} guestName="Budi" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Galeri" }));
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+
+    // Click second photo (same URL as first, distinguished by ID)
+    fireEvent.click(within(dialog).getByRole("button", { name: /Foto Kedua \(URL Sama\)/i }));
+    expect(within(dialog).getByText("2 dari 3")).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "Foto Kedua (URL Sama)" })).toBeTruthy();
+
+    // Navigate to first photo -> Sebelumnya disabled
+    fireEvent.click(within(dialog).getByRole("button", { name: /Sebelumnya/i }));
+    expect(within(dialog).getByText("1 dari 3")).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: /Sebelumnya/i }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Navigate to 3rd photo (no caption -> accessible fallback "Foto 3 dari 3", Berikutnya disabled)
+    fireEvent.click(within(dialog).getByRole("button", { name: /Berikutnya/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Berikutnya/i }));
+    expect(within(dialog).getByText("3 dari 3")).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "Foto 3 dari 3" })).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: /Berikutnya/i }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Simulate broken image error -> still able to go back to gallery
+    const bigImg = within(dialog).getByRole("img", { name: "Foto 3 dari 3" });
+    fireEvent.error(bigImg);
+    expect(within(dialog).getByText(/Foto tidak dapat dimuat/i)).toBeTruthy();
+
+    // Escape from photo returns to grid (modal remains open) and restores focus to thumbnail
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(dialog.open).toBe(true);
+    const thumb3 = within(dialog).getByRole("button", { name: /Foto 3 dari 3/i });
+    expect(thumb3).toBeTruthy();
+    expect(document.activeElement).toBe(thumb3);
+
+    // Escape from grid closes modal
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(dialog.open).toBe(false);
+
+    // Empty album + single-photo album check
+    const emptyBundle: InvitationBundle = { ...DEMO_BUNDLE, gallery_photos: [] };
+    rerender(<InvitationPlayer bundle={emptyBundle} guestName="Budi" />);
+    fireEvent.click(screen.getByRole("button", { name: "Galeri" }));
+    expect(within(dialog).getByText(/Belum ada foto/i)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog.open).toBe(false);
+
+    const singleBundle: InvitationBundle = {
+      ...DEMO_BUNDLE,
+      gallery_photos: [DEMO_BUNDLE.gallery_photos[0]],
+    };
+    rerender(<InvitationPlayer bundle={singleBundle} guestName="Budi" />);
+    fireEvent.click(screen.getByRole("button", { name: "Galeri" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Sesi Prewedding/i }));
+    expect(within(dialog).queryByRole("button", { name: /Sebelumnya/i })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /Berikutnya/i })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog.open).toBe(false);
+  });
+
+  it("preserves RSVP draft across modal close, prevents double submit, and shows error/success", async () => {
+    let resolveReq: () => void = () => {};
+    const onRsvp = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((res) => {
+            resolveReq = res;
+          })
+      )
+      .mockRejectedValueOnce(new Error("Server sibuk"));
+
+    const { container } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi" onSubmitRsvp={onRsvp} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    fireEvent.click(screen.getByRole("button", { name: "RSVP" }));
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    const textarea = within(dialog).getByPlaceholderText(/Tulis ucapan/i) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "Selamat menempuh hidup baru!" } });
+
+    // Close and reopen -> draft persists
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    fireEvent.click(screen.getByRole("button", { name: "RSVP" }));
+    expect(
+      (within(dialog).getByPlaceholderText(/Tulis ucapan/i) as HTMLTextAreaElement).value
+    ).toBe("Selamat menempuh hidup baru!");
+
+    // Submit twice while pending -> only 1 request sent
+    const submitBtn = within(dialog).getByRole("button", { name: /Kirim RSVP/i }) as HTMLButtonElement;
+    fireEvent.click(submitBtn);
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.click(submitBtn);
+    expect(onRsvp).toHaveBeenCalledTimes(1);
+
+    resolveReq();
+    await waitFor(() => {
+      expect(within(dialog).getByRole("status").textContent).toMatch(/berhasil dikirim/i);
+    });
+
+    // Second submit triggers error state
+    fireEvent.change(within(dialog).getByPlaceholderText(/Tulis ucapan/i), {
+      target: { value: "Doa terbaik" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Kirim RSVP/i }));
+    await waitFor(() => {
+      expect(within(dialog).getByRole("alert").textContent).toMatch(/Server sibuk/i);
+    });
+  });
+
+  it("keeps compact editor preview bounded and opens gallery photo dialog", () => {
+    const { container } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi" compact />
+    );
+    const shell = container.querySelector(".rpg-player-shell.rpg-player-compact");
+    expect(shell).not.toBeNull();
+    expect(container.querySelector(".rpg-public-stage-shell")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Galeri/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sesi Prewedding/i }));
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getByText("1 dari 4")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Kembali ke galeri/i }));
+    expect(dialog.open).toBe(false);
   });
 });

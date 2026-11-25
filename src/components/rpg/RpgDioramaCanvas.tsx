@@ -1,15 +1,16 @@
 import React, { useEffect, useRef } from "react";
 import { getAssetMeta } from "../../lib/assets";
-import type { InvitationBundle } from "../../types";
+import type { InvitationBundle, VenueBgKey } from "../../types";
 
 export interface RpgDioramaCanvasProps {
   bundle: InvitationBundle;
   chapter: number; // 0..6
   isChestOpen: boolean;
   guestName: string;
+  mode?: "public" | "compact";
 }
 
-const CHAPTER_DIALOGS: Record<
+export const CHAPTER_DIALOGS: Record<
   number,
   { speaker: string; text: (b: InvitationBundle, guest: string) => string }
 > = {
@@ -50,18 +51,61 @@ const CHAPTER_DIALOGS: Record<
   },
 };
 
+export function getChapterDialog(
+  bundle: InvitationBundle,
+  chapter: number,
+  guestName: string
+): { speaker: string; text: string } {
+  const dlg = CHAPTER_DIALOGS[chapter] || CHAPTER_DIALOGS[1];
+  return {
+    speaker: dlg.speaker,
+    text: dlg.text(bundle, guestName),
+  };
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return Boolean(window.matchMedia("(prefers-reduced-motion: reduce)")?.matches);
+}
+
+/**
+ * Interior floor band (in source PNG pixels of 960x800) used to extend the surface
+ * smoothly below y=188 logical without repeating bottom frame borders.
+ */
+function getFloorExtensionBand(venue: VenueBgKey): { srcY: number; srcH: number } {
+  // Always ends at y=720 (cutBottomSrcY) so the first flipped row meets y=720 seamlessly
+  switch (venue) {
+    case "venue_art_deco_ballroom":
+      return { srcY: 468, srcH: 252 };
+    case "venue_pendopo_courtyard":
+      return { srcY: 440, srcH: 280 };
+    case "venue_beach_ceremony":
+      return { srcY: 460, srcH: 260 };
+    default:
+      return { srcY: 480, srcH: 240 };
+  }
+}
+
 export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   bundle,
   chapter,
   isChestOpen,
   guestName,
+  mode = "compact",
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const sizeRef = useRef<{ cssW: number; cssH: number; dpr: number }>({
+    cssW: 960,
+    cssH: 800,
+    dpr: 1,
+  });
   const animStateRef = useRef({
     tick: 0,
-    coupleY: 112,
-    petals: Array.from({ length: 14 }, (_, i) => ({
+    coupleY: 110,
+    petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 37) % 240,
       y: (i * 31) % 160,
       v: 0.2 + (i % 4) * 0.08,
@@ -80,111 +124,320 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     }
     if (!ctx) return;
 
-    ctx.imageSmoothingEnabled = false;
-    const S = 4; // 960x800 framebuffer for 240x200 logical world (100% uncut Aseprite background)
+    const S = 4; // 960x800 framebuffer for 240x200 logical world
+    const reduced = prefersReducedMotion();
     let animId = 0;
+    let disposed = false;
     const state = animStateRef.current;
+
+    const syncCanvasDimensions = () => {
+      if (mode === "compact") {
+        if (canvas.width !== 960 || canvas.height !== 800) {
+          canvas.width = 960;
+          canvas.height = 800;
+        }
+        sizeRef.current = { cssW: 960, cssH: 800, dpr: 1 };
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(240, Math.round(rect.width || canvas.clientWidth || window.innerWidth || 960));
+      const cssH = Math.max(240, Math.round(rect.height || canvas.clientHeight || window.innerHeight || 800));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      sizeRef.current = { cssW, cssH, dpr };
+    };
+
+    const scheduleSingleDraw = () => {
+      if (disposed || animId) return;
+      animId = requestAnimationFrame(() => {
+        animId = 0;
+        if (!disposed) drawScene();
+      });
+    };
 
     function ensureImg(name: string): HTMLImageElement | null {
       const meta = getAssetMeta(name);
       const cached = imagesRef.current.get(meta.sheet);
-      if (cached) return cached.complete ? cached : null;
+      if (cached) return cached.complete && cached.naturalWidth > 0 ? cached : null;
       if (typeof Image === "undefined") return null;
       const im = new Image();
+      im.onload = () => {
+        if (reduced && !disposed) scheduleSingleDraw();
+      };
       im.src = meta.sheet;
       imagesRef.current.set(meta.sheet, im);
       return null;
     }
 
-    function spr(
-      name: string,
-      X: number,
-      Y: number,
-      frameIdx = 0,
-      flip = false
-    ) {
-      if (!ctx) return;
-      const meta = getAssetMeta(name);
-      const im = ensureImg(name);
-      if (!im || !im.naturalWidth) return;
-      const f = frameIdx % Math.max(1, meta.frames);
-      const w = meta.width / meta.scale;
-      const h = meta.height / meta.scale;
-      ctx.save();
-      if (flip) {
-        ctx.translate((X + w) * S, Y * S);
-        ctx.scale(-1, 1);
-        ctx.drawImage(
-          im,
-          f * meta.width,
-          0,
-          meta.width,
-          meta.height,
-          0,
-          0,
-          w * S,
-          h * S
-        );
-      } else {
-        ctx.drawImage(
-          im,
-          f * meta.width,
-          0,
-          meta.width,
-          meta.height,
-          Math.round(X * S),
-          Math.round(Y * S),
-          w * S,
-          h * S
-        );
-      }
-      ctx.restore();
-    }
+    const drawScene = () => {
+      if (!ctx || disposed) return;
+      syncCanvasDimensions();
+      const { cssW, cssH, dpr } = sizeRef.current;
 
-    const renderFrame = () => {
-      if (!ctx) return;
-      state.tick++;
-      const tick = state.tick;
-      ctx.clearRect(0, 0, 960, 800);
+      // Compute uniform world->device scale and origin
+      let scalePxPerLogical = S;
+      let originDevX = 0;
+      let originDevY = 0;
+      let minLogicalX = 0;
+      let maxLogicalX = 240;
+      let minLogicalY = 0;
+      let maxLogicalY = 200;
+
+      if (mode === "public") {
+        const isPortrait = cssW < cssH;
+        const visibleLogicalW = cssW < 520 ? 184 : 216;
+        const uniformCssScale = isPortrait
+          ? Math.max(cssW / visibleLogicalW, cssH / 390)
+          : Math.max(cssH / 192, cssW / 420);
+        scalePxPerLogical = uniformCssScale * dpr;
+
+        const devW = cssW * dpr;
+        const devH = cssH * dpr;
+        originDevX = devW / 2 - 120 * scalePxPerLogical;
+        originDevY = isPortrait
+          ? 0
+          : Math.max(-8 * scalePxPerLogical, (devH - 196 * scalePxPerLogical) * 0.15);
+
+        minLogicalX = -originDevX / scalePxPerLogical;
+        maxLogicalX = (devW - originDevX) / scalePxPerLogical;
+        minLogicalY = -originDevY / scalePxPerLogical;
+        maxLogicalY = (devH - originDevY) / scalePxPerLogical;
+      }
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = false;
+
+      const spr = (
+        name: string,
+        X: number,
+        Y: number,
+        frameIdx = 0,
+        flip = false
+      ) => {
+        if (!ctx) return;
+        const meta = getAssetMeta(name);
+        const im = ensureImg(name);
+        if (!im || !im.naturalWidth) return;
+        const f = frameIdx % Math.max(1, meta.frames);
+        const w = meta.width / meta.scale;
+        const h = meta.height / meta.scale;
+        const dx = Math.round(originDevX + X * scalePxPerLogical);
+        const dy = Math.round(originDevY + Y * scalePxPerLogical);
+        const dw = Math.round(w * scalePxPerLogical);
+        const dh = Math.round(h * scalePxPerLogical);
+
+        ctx.save();
+        if (flip) {
+          ctx.translate(dx + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(im, f * meta.width, 0, meta.width, meta.height, 0, 0, dw, dh);
+        } else {
+          ctx.drawImage(im, f * meta.width, 0, meta.width, meta.height, dx, dy, dw, dh);
+        }
+        ctx.restore();
+      };
 
       const inv = bundle.invitation;
       const style = inv.attire_style === "modern" ? "modern" : "adat";
+      const bgImg = ensureImg(inv.venue_bg);
 
-      // 1. 100% Pure Uncut 960x800 (240x200 logical) Aseprite HD Venue Background
-      spr(inv.venue_bg, 0, 0);
+      if (mode === "compact") {
+        // 100% uncut 960x800 diorama for compact editor preview
+        spr(inv.venue_bg, 0, 0);
+      } else if (bgImg && bgImg.naturalWidth) {
+        // Public mode: seamless side wings & downward floor extension with uniform scale
+        const cutBottomSrcY = 720; // 180 logical, safely above bottom frame border
+        const cutBottomLogY = cutBottomSrcY / 4;
+        const insetSrcX = 8; // skip 2px outer border so wings join without a dark seam
+        const insetLogX = insetSrcX / 4;
+        const innerSrcW = bgImg.naturalWidth - insetSrcX * 2;
+        const innerLogW = innerSrcW / 4;
+        const mainH = Math.round(cutBottomLogY * scalePxPerLogical);
+        const mainW = Math.round(innerLogW * scalePxPerLogical);
+        const mainX = Math.round(originDevX + insetLogX * scalePxPerLogical);
+        const mainY = Math.round(originDevY);
 
-      // 2. Chapter-Specific Characters & Courtyard Props in the uncut courtyard (y=72..136)
-      const walkFrame = Math.floor(tick / 9);
-      const petFrame = Math.floor(tick / 14);
+        // Center venue up to interior floor edge
+        ctx.drawImage(
+          bgImg,
+          insetSrcX,
+          0,
+          innerSrcW,
+          cutBottomSrcY,
+          mainX,
+          mainY,
+          mainW,
+          mainH
+        );
+
+        // Mirror-extend interior side strips outward when viewport is wider than center
+        const wingSrcW = 216; // 54 logical units
+        const wingLogW = wingSrcW / 4;
+        const wingPixW = Math.round(wingLogW * scalePxPerLogical);
+
+        let lx = insetLogX;
+        let leftIter = 0;
+        while (lx > minLogicalX) {
+          const drawX = Math.round(originDevX + (lx - wingLogW) * scalePxPerLogical);
+          ctx.save();
+          if (leftIter % 2 === 0) {
+            ctx.translate(drawX + wingPixW, mainY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(bgImg, insetSrcX, 0, wingSrcW, cutBottomSrcY, 0, 0, wingPixW + 1, mainH);
+          } else {
+            ctx.drawImage(bgImg, insetSrcX, 0, wingSrcW, cutBottomSrcY, drawX, mainY, wingPixW + 1, mainH);
+          }
+          ctx.restore();
+          lx -= wingLogW;
+          leftIter++;
+        }
+
+        let rx = 240 - insetLogX;
+        let rightIter = 0;
+        while (rx < maxLogicalX) {
+          const drawX = Math.round(originDevX + rx * scalePxPerLogical);
+          ctx.save();
+          if (rightIter % 2 === 0) {
+            ctx.translate(drawX + wingPixW, mainY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(
+              bgImg,
+              bgImg.naturalWidth - insetSrcX - wingSrcW,
+              0,
+              wingSrcW,
+              cutBottomSrcY,
+              0,
+              0,
+              wingPixW + 1,
+              mainH
+            );
+          } else {
+            ctx.drawImage(
+              bgImg,
+              bgImg.naturalWidth - insetSrcX - wingSrcW,
+              0,
+              wingSrcW,
+              cutBottomSrcY,
+              drawX,
+              mainY,
+              wingPixW + 1,
+              mainH
+            );
+          }
+          ctx.restore();
+          rx += wingLogW;
+          rightIter++;
+        }
+
+        // Extend surface downward below cutBottomLogY across full horizontal span
+        if (maxLogicalY > cutBottomLogY) {
+          const band = getFloorExtensionBand(inv.venue_bg);
+          const bandLogH = band.srcH / 4;
+          const bandPixH = Math.max(16, Math.round(bandLogH * scalePxPerLogical));
+          const tileLogW = 120;
+          const tilePixW = Math.round(tileLogW * scalePxPerLogical);
+          const spanStartLogX = Math.floor(minLogicalX / tileLogW) * tileLogW;
+          const spanEndLogX = Math.ceil(maxLogicalX / tileLogW) * tileLogW;
+
+          let fy = cutBottomLogY;
+          let rowIdx = 0;
+          while (fy < maxLogicalY) {
+            const drawY = Math.round(originDevY + fy * scalePxPerLogical);
+            const flipY = rowIdx % 2 === 0;
+            for (let tx = spanStartLogX; tx < spanEndLogX; tx += tileLogW) {
+              const drawX = Math.round(originDevX + tx * scalePxPerLogical);
+              const flipX = Math.abs(Math.round(tx / tileLogW)) % 2 === 1;
+              ctx.save();
+              ctx.translate(
+                flipX ? drawX + tilePixW : drawX,
+                flipY ? drawY + bandPixH : drawY
+              );
+              ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+              ctx.drawImage(
+                bgImg,
+                240,
+                band.srcY,
+                480,
+                band.srcH,
+                0,
+                0,
+                tilePixW + 1,
+                bandPixH + 1
+              );
+              ctx.restore();
+            }
+            fy += bandLogH;
+            rowIdx++;
+          }
+        }
+
+        // Subtle atmospheric top fill if originDevY > 0
+        if (minLogicalY < 0) {
+          const topFillH = Math.ceil(originDevY) + 1;
+          ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, 32, mainX, 0, mainW, topFillH);
+        }
+
+        // Ballroom curated aisle carpet & wing lanterns/planters
+        if (inv.venue_bg === "venue_art_deco_ballroom") {
+          for (let cy = 112; cy < maxLogicalY; cy += 16) {
+            spr("tile_carpet_red", 112, cy);
+          }
+          spr("brass_floor_lantern", 12, 108);
+          spr("brass_floor_lantern", 216, 108);
+          spr("orchid_planter", 24, 124);
+          spr("orchid_planter", 180, 124);
+          if (minLogicalX < -24) {
+            spr("brass_floor_lantern", -32, 118);
+            spr("brass_floor_lantern", 260, 118);
+          }
+        }
+      }
+
+      if (!reduced) {
+        state.tick++;
+      }
+      const tick = reduced ? 0 : state.tick;
+
+      // Chapter-Specific Characters & Courtyard Props
+      const walkFrame = reduced ? 0 : Math.floor(tick / 9);
+      const petFrame = reduced ? 0 : Math.floor(tick / 14);
       const targetY =
         chapter === 0
           ? 110
           : chapter === 1
-          ? 76
+          ? 92
           : chapter === 2
-          ? 88
-          : chapter === 3
           ? 94
-          : chapter === 4
+          : chapter === 3
           ? 96
-          : 96;
-      const dy = targetY - state.coupleY;
-      state.coupleY += dy * 0.08;
+          : chapter === 4
+          ? 98
+          : 98;
+      if (reduced) {
+        state.coupleY = targetY;
+      } else {
+        const dy = targetY - state.coupleY;
+        state.coupleY += dy * 0.08;
+      }
       const coupleY = state.coupleY;
-      const isMoving = Math.abs(dy) > 1.2;
-      const walkDir = isMoving && dy < 0 ? "walk_up" : "walk_down";
+      const isMoving = !reduced && Math.abs(targetY - state.coupleY) > 1.2;
+      const walkDir = isMoving && targetY - state.coupleY < 0 ? "walk_up" : "walk_down";
       const cFrame = isMoving ? walkFrame : 0;
 
       if (chapter === 0 || chapter === 1) {
-        // Chapter 1: Parents flanking stage steps, Rose Pillars, MC & Usher
-        spr("guest_grandma_kebaya", 72, 72);
-        spr("guest_grandpa_peci", 152, 70);
+        spr("guest_grandma_kebaya", 72, 74);
+        spr("guest_grandpa_peci", 152, 72);
         spr("rose_pillar", 62, 98);
         spr("rose_pillar", 166, 98);
         spr("crew_emcee", 40, 96);
         spr("crew_usher", 182, 108);
       } else if (chapter === 2) {
-        // Chapter 2: Musicians, Benches & Coordinator
         spr("wooden_aisle_bench", 38, 86);
         spr("wooden_aisle_bench", 158, 86);
         spr("seating_chart_easel", 42, 114);
@@ -200,13 +453,11 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           110
         );
       } else if (chapter === 3) {
-        // Chapter 3: Romantic Courtyard Lounge, Gramophone, Orchid Planter & Singer
         spr("rattan_lounge_chair", 42, 98);
         spr("vintage_gramophone", 64, 112);
         spr("orchid_planter", 168, 114);
         spr("crew_singer_kebaya", 166, 94);
       } else if (chapter === 4) {
-        // Chapter 4: Prewedding Photographer, Videographer, 3-Tier Cake & Barista
         spr("cake_3tier", 44, 92);
         spr("crew_chef", 30, 106);
         spr("crew_photographer", 74, 104);
@@ -214,15 +465,10 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         spr("tea_cart", 172, 114);
         spr("crew_barista", 188, 98);
       } else if (chapter === 5 || chapter === 6) {
-        // Chapter 5 & 6: Guestbook Desk, Royal Gift Chest, Angpao Box & RSVP Guests
         spr("guestbook_desk", 34, 104);
         spr("crew_usher", 42, 84);
         spr("angpao_box", 156, 116);
-        spr(
-          isChestOpen ? "gift_chest_open" : "gift_chest_closed",
-          178,
-          112
-        );
+        spr(isChestOpen ? "gift_chest_open" : "gift_chest_closed", 178, 112);
         if (isChestOpen) {
           spr("fx_sparkle", 184, 100);
           spr("fx_confetti", 174, 96);
@@ -239,106 +485,126 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
         rsvpList.forEach((r, idx) => {
           const [gx, gy] = slots[idx % slots.length];
           spr(r.avatar_key || "guest_man_batik", gx, gy);
-          spr(
-            idx % 2 === 0 ? "emote_heart" : "emote_smile",
-            gx + 2,
-            gy - 14 + Math.sin(tick / 12 + idx) * 1.5
-          );
+          const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
+          spr(idx % 2 === 0 ? "emote_heart" : "emote_smile", gx + 2, gy - 14 + bob);
         });
       }
 
-      // 3. Draw Groom, Bride & Companion Pet in center of the courtyard
+      // Groom, Bride & Companion Pet centered at x=101..137
       spr(`groom_${style}_${walkDir}`, 101, coupleY, cFrame);
       spr(`bride_${style}_${walkDir}`, 121, coupleY, cFrame);
-      spr(
-        inv.companion_pet || "pet_bunny_ringbearer",
-        111,
-        coupleY + 26,
-        petFrame
-      );
+      spr(inv.companion_pet || "pet_bunny_ringbearer", 111, coupleY + 26, petFrame);
       spr(
         "emote_heart",
         113,
-        coupleY - 14 + Math.sin(tick / 10) * 1.5
+        coupleY - 14 + (reduced ? 0 : Math.sin(tick / 10) * 1.5)
       );
 
-      // 4. Falling Rose Petals & Sparkles
-      state.petals.forEach((p) => {
-        p.y += p.v;
-        p.p += 0.04;
-        if (p.y > 152) {
-          p.y = -8;
-          p.x = (p.x + 47) % 240;
+      // Falling Rose Petals & Sparkles across active world height
+      const petalLimitY = mode === "public" ? Math.max(180, maxLogicalY) : 152;
+      const petalSpanW = Math.max(240, maxLogicalX - minLogicalX);
+      state.petals.forEach((p, idx) => {
+        if (!reduced) {
+          p.y += p.v;
+          p.p += 0.04;
+          if (p.y > petalLimitY) {
+            p.y = minLogicalY - 8;
+            p.x = minLogicalX + ((idx * 47 + tick) % petalSpanW);
+          }
         }
+        const px = mode === "public"
+          ? minLogicalX + (((p.x - minLogicalX) % petalSpanW + petalSpanW) % petalSpanW)
+          : p.x;
         spr(
           p.p % 6 < 3 ? "fx_petal" : "fx_heart",
-          p.x + Math.sin(p.p) * 4,
+          px + (reduced ? 0 : Math.sin(p.p) * 4),
           p.y
         );
       });
 
-      // 5. RPG Dialog Frame at bottom of canvas (3-slice crisp pixel corners at x=10, y=150, w=220, h=44)
-      const dlg = CHAPTER_DIALOGS[chapter] || CHAPTER_DIALOGS[1];
-      const dlgImg = ensureImg("frame_dialog");
-      if (dlgImg && dlgImg.naturalWidth) {
-        const capSrc = 64;
-        const capDst = 16 * S;
-        const midSrc = dlgImg.naturalWidth - capSrc * 2;
-        const midDst = (220 - 32) * S;
-        const hSrc = dlgImg.naturalHeight;
-        const hDst = 44 * S;
-        ctx.drawImage(dlgImg, 0, 0, capSrc, hSrc, 10 * S, 150 * S, capDst, hDst);
-        ctx.drawImage(dlgImg, capSrc, 0, midSrc, hSrc, 26 * S, 150 * S, midDst, hDst);
-        ctx.drawImage(
-          dlgImg,
-          dlgImg.naturalWidth - capSrc,
-          0,
-          capSrc,
-          hSrc,
-          214 * S,
-          150 * S,
-          capDst,
-          hDst
-        );
-      } else {
-        spr("frame_dialog", 52, 150);
-      }
-      ctx.save();
-      ctx.font = `${5.8 * S}px "Press Start 2P", monospace`;
-      ctx.fillStyle = "#7a1f2b";
-      ctx.fillText(dlg.speaker, 22 * S, 162 * S);
-      ctx.font = `600 ${6.8 * S}px "Plus Jakarta Sans", sans-serif`;
-      ctx.fillStyle = "#2d2016";
-      const words = dlg.text(bundle, guestName).split(/\s+/);
-      const lines: string[] = [];
-      let cur = "";
-      for (const w of words) {
-        const next = cur ? `${cur} ${w}` : w;
-        if (next.length > 50 && lines.length < 2) {
-          lines.push(cur);
-          cur = w;
+      // Only draw canvas narrator dialog in compact preview mode; public mode renders HTML dialog
+      if (mode === "compact") {
+        const dlg = getChapterDialog(bundle, chapter, guestName);
+        const dlgImg = ensureImg("frame_dialog");
+        if (dlgImg && dlgImg.naturalWidth) {
+          const capSrc = 64;
+          const capDst = 16 * S;
+          const midSrc = dlgImg.naturalWidth - capSrc * 2;
+          const midDst = (220 - 32) * S;
+          const hSrc = dlgImg.naturalHeight;
+          const hDst = 44 * S;
+          ctx.drawImage(dlgImg, 0, 0, capSrc, hSrc, 10 * S, 150 * S, capDst, hDst);
+          ctx.drawImage(dlgImg, capSrc, 0, midSrc, hSrc, 26 * S, 150 * S, midDst, hDst);
+          ctx.drawImage(
+            dlgImg,
+            dlgImg.naturalWidth - capSrc,
+            0,
+            capSrc,
+            hSrc,
+            214 * S,
+            150 * S,
+            capDst,
+            hDst
+          );
         } else {
-          cur = next;
+          spr("frame_dialog", 52, 150);
+        }
+        ctx.save();
+        ctx.font = `${5.8 * S}px "Press Start 2P", monospace`;
+        ctx.fillStyle = "#7a1f2b";
+        ctx.fillText(dlg.speaker, 22 * S, 162 * S);
+        ctx.font = `600 ${6.8 * S}px "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = "#2d2016";
+        const words = dlg.text.split(/\s+/);
+        const lines: string[] = [];
+        let cur = "";
+        for (const w of words) {
+          const next = cur ? `${cur} ${w}` : w;
+          if (next.length > 50 && lines.length < 2) {
+            lines.push(cur);
+            cur = w;
+          } else {
+            cur = next;
+          }
+        }
+        if (cur) lines.push(cur);
+        lines.slice(0, 2).forEach((ln, idx) => {
+          ctx?.fillText(ln, 22 * S, (173 + idx * 9) * S);
+        });
+        ctx.restore();
+
+        if (!reduced && tick % 30 < 18) {
+          spr("arrow_next", 212, 180);
         }
       }
-      if (cur) lines.push(cur);
-      lines.slice(0, 2).forEach((ln, idx) => {
-        ctx?.fillText(ln, 22 * S, (173 + idx * 9) * S);
-      });
-      ctx.restore();
+    };
 
-      if (tick % 30 < 18) {
-        spr("arrow_next", 212, 180);
+    const runLoop = () => {
+      if (disposed) return;
+      drawScene();
+      if (!reduced) {
+        animId = requestAnimationFrame(runLoop);
       }
-
-      animId = requestAnimationFrame(renderFrame);
     };
 
-    renderFrame();
+    let ro: ResizeObserver | null = null;
+    if (mode === "public" && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => {
+        if (reduced) {
+          scheduleSingleDraw();
+        }
+      });
+      ro.observe(canvas);
+    }
+
+    runLoop();
+
     return () => {
+      disposed = true;
       if (animId) cancelAnimationFrame(animId);
+      ro?.disconnect();
     };
-  }, [bundle, chapter, isChestOpen, guestName]);
+  }, [bundle, chapter, isChestOpen, guestName, mode]);
 
   return (
     <canvas

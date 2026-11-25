@@ -125,12 +125,12 @@ export const PublicInvitationPage: React.FC<PublicInvitationPageProps> = ({
   }
 
   return (
-    <div style={{ padding: "12px 8px 28px" }}>
+    <main className="public-invitation-page">
       <InvitationPlayer
         bundle={bundle}
         guestName={guestName}
         onSubmitRsvp={handleSubmitRsvp}
       />
-    </div>
+    </main>
   );
 };

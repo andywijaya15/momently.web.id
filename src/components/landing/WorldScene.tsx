@@ -29,26 +29,30 @@ export const WorldScene: React.FC<WorldSceneProps> = ({
     <section
       className={`world-scene ${active ? "world-scene-active" : ""} ${className}`.trim()}
       data-venue={venue}
-      style={{ backgroundImage: `url(${bgUrl})` }}
     >
-      <div className="world-scene-vignette" aria-hidden="true" />
-      <div className="world-sprites-stage" aria-hidden="true">
-        <img
-          src={groomUrl}
-          alt=""
-          className="world-sprite world-sprite-groom"
-        />
-        <img
-          src={brideUrl}
-          alt=""
-          className="world-sprite world-sprite-bride"
-        />
-        <img
-          src={petUrl}
-          alt=""
-          className="world-sprite world-sprite-pet"
-        />
+      <div className="world-scene-stage-wrap" aria-hidden="true">
+        <div
+          className="world-scene-stage"
+          style={{ backgroundImage: `url(${bgUrl})` }}
+        >
+          <img
+            src={groomUrl}
+            alt=""
+            className="world-sprite world-sprite-groom"
+          />
+          <img
+            src={brideUrl}
+            alt=""
+            className="world-sprite world-sprite-bride"
+          />
+          <img
+            src={petUrl}
+            alt=""
+            className="world-sprite world-sprite-pet"
+          />
+        </div>
       </div>
+      <div className="world-scene-vignette" aria-hidden="true" />
       <div className="world-scene-overlay">{children}</div>
     </section>
   );
