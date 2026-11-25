@@ -597,23 +597,373 @@ a {
   font-size: 13px;
   color: var(--gold);
 }
-.hero-grid {
-  display: grid;
-  grid-template-columns: 1fr 460px;
-  gap: 36px;
-  align-items: start;
+
+/* SCREEN READER ONLY */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
-@media (max-width: 960px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
+
+/* LANDING WORLD ("MASUK LANGSUNG KE DUNIANYA") */
+.landing-world-root {
+  width: 100%;
+  overflow-x: hidden;
+  background: var(--bg-slate);
+}
+
+.world-hud-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: rgba(14, 18, 30, 0.84);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--border-gold);
+}
+.world-hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold);
+}
+.world-hud-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.world-hud-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  padding: 6px 10px;
+}
+@media (max-width: 520px) {
+  .world-hud-nav {
+    padding: 8px 10px;
+  }
+  .world-hud-brand span {
+    font-size: 9.5px;
+  }
+  .world-hud-link {
+    display: none;
+  }
+  .world-hud-links .preset-pill {
+    padding: 6px 9px;
+    font-size: 11px;
   }
 }
-.hero-title {
+
+.world-scene {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 80px 16px 32px;
+  overflow: hidden;
+}
+.world-scene-step {
+  min-height: 88dvh;
+  border-top: 3px solid var(--border-gold);
+}
+.world-scene-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 15, 24, 0.45) 0%,
+    rgba(12, 15, 24, 0.08) 38%,
+    rgba(12, 15, 24, 0.22) 64%,
+    rgba(12, 15, 24, 0.82) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.world-sprites-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes world-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-6px);
+  }
+}
+.world-sprite {
+  position: absolute;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+  animation: world-bob 1.6s steps(2, end) infinite;
+}
+.world-sprite-groom {
+  width: calc(32px * 3.2);
+  left: calc(50% - 44px);
+  top: 47%;
+}
+.world-sprite-bride {
+  width: calc(32px * 3.2);
+  left: calc(50% + 44px);
+  top: 47%;
+  animation-delay: 0.4s;
+}
+.world-sprite-pet {
+  width: calc(24px * 3);
+  left: 50%;
+  top: calc(47% + 76px);
+  animation-delay: 0.2s;
+}
+
+.world-scene-overlay {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.world-hero-top-tag,
+.world-step-badge {
+  align-self: center;
+}
+.world-step-badge {
+  background: rgba(16, 20, 32, 0.88);
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  letter-spacing: 0.5px;
+}
+
+/* RPG 9-SLICE DIALOG BOX */
+.rpg-dialog-box {
+  width: 100%;
+  max-width: 680px;
+  background-color: var(--parchment);
+  color: var(--parchment-ink);
+  border: 24px solid transparent;
+  border-image: url(/assets/ui/frame_dialog.png) 32 fill / 24px stretch;
+  image-rendering: pixelated;
+  padding: 6px 10px 8px;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.78);
+}
+.rpg-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.rpg-dialog-speaker {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  color: var(--burgundy);
+  letter-spacing: 0.5px;
+}
+.rpg-dialog-arrow {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.rpg-dialog-typed {
   font-family: var(--font-serif);
-  font-size: 52px;
-  line-height: 1.08;
+  font-size: clamp(21px, 3.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--parchment-ink);
+  min-height: 2.5em;
+  margin-bottom: 14px;
+}
+.rpg-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.world-cta-primary {
+  background: var(--burgundy);
+  color: var(--gold-bright);
+  border: 2.5px solid var(--gold);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #3f0e15;
+}
+.world-cta-secondary {
+  background: #fff9ed;
+  color: var(--burgundy);
+  border: 2px solid var(--burgundy);
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.world-cta-ghost {
+  color: var(--burgundy);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  text-decoration: underline;
+}
+
+/* SECTION #COBA ("COBA SENDIRI") */
+.world-try-section {
+  padding: 64px 16px;
+  background: radial-gradient(circle at top, #1f263b 0%, var(--bg-slate) 100%);
+  border-top: 3px solid var(--gold);
+}
+.world-try-container {
+  max-width: 1220px;
+  margin: 0 auto;
+}
+.world-try-header {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 36px;
+}
+.world-try-title {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4.5vw, 46px);
   color: #fff;
-  margin: 12px 0 16px;
+  margin: 12px 0 8px;
+}
+.world-try-sub {
+  font-size: 14.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.world-try-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .world-try-grid {
+    grid-template-columns: 1fr 440px;
+  }
+}
+.world-picker-panel {
+  background: var(--bg-panel);
+  border: 2px solid var(--border-gold);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.world-picker-label {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+.venue-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 920px) {
+  .venue-card-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.venue-thumb-card {
+  background: #101420;
+  border: 2px solid #2e3856;
+  border-radius: 12px;
+  padding: 6px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.venue-thumb-card.active,
+.venue-thumb-card:hover {
+  border-color: var(--gold);
+  background: rgba(243, 201, 105, 0.14);
+  transform: translateY(-2px);
+}
+.venue-thumb-img {
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center top;
+  image-rendering: pixelated;
+}
+.venue-thumb-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 2px 4px;
+}
+
+.world-closing-section {
+  padding: 56px 16px;
+  background: #0e121d;
+  border-top: 2px solid var(--border-gold);
+}
+.world-closing-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+}
+.world-footer {
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: #0a0d16;
+  border-top: 1px solid rgba(243, 201, 105, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-sprite {
+    animation: none !important;
+  }
+  .venue-thumb-card {
+    transition: none !important;
+  }
 }
 .preset-pill-grid {
   display: flex;
