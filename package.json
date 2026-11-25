@@ -1,21 +1,32 @@
 {
   "name": "momently",
-  "version": "1.0.0",
-  "description": "Momently — Undangan Digital",
+  "version": "2.0.0",
+  "description": "Momently — 2.5D HD Pixel-Art RPG Digital Wedding Invitation",
   "type": "module",
   "scripts": {
-    "dev": "NODE_OPTIONS='--dns-result-order=ipv4first' wrangler dev",
-    "deploy": "wrangler deploy",
-    "migrate": "wrangler d1 migrations apply DB --local",
-    "migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "typecheck": "tsc --noEmit"
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "db:seed": "node --import tsx src/db/cli-seed.ts",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "hono": "^4.13.11"
+    "@libsql/client": "^0.14.0",
+    "hono": "^4.7.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260930.1",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.144.0"
+    "@cloudflare/workers-types": "^5.20261123.1",
+    "@testing-library/react": "^16.2.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5",
+    "wrangler": "^4.0.0"
   }
 }

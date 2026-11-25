@@ -1,20 +1,13 @@
 name = "momently-web-id"
-main = "src/index.ts"
-compatibility_date = "2024-09-30"
+main = "src/worker.ts"
+compatibility_date = "2025-02-14"
 
 routes = [
   { pattern = "momently.web.id/*", zone_name = "momently.web.id" },
   { pattern = "*.momently.web.id/*", zone_name = "momently.web.id" }
 ]
 
-[triggers]
-crons = ["0 0 * * *"]
-
-[[d1_databases]]
-binding = "DB"
-database_name = "momently-db"
-database_id = "c7c639e5-6a89-4d58-a403-80afa204a5f2"
-
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "momently-bucket"
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
