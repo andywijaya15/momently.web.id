@@ -1,0 +1,99 @@
+{
+  "frames": {
+    "trainer_brendan_0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 17,
+        "h": 24
+      },
+      "duration": 180
+    },
+    "trainer_brendan_1.aseprite": {
+      "frame": {
+        "x": 17,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 17,
+        "h": 24
+      },
+      "duration": 180
+    },
+    "trainer_brendan_2.aseprite": {
+      "frame": {
+        "x": 34,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 17,
+        "h": 24
+      },
+      "duration": 180
+    },
+    "trainer_brendan_3.aseprite": {
+      "frame": {
+        "x": 51,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 17,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 17,
+        "h": 24
+      },
+      "duration": 180
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "version": "1.3",
+    "image": "trainer_brendan_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 68,
+      "h": 24
+    },
+    "scale": "1"
+  }
+}

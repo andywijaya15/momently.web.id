@@ -1,0 +1,50 @@
+{
+  "frames": {
+    "groom_adat_walk_up 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 15,
+        "h": 31
+      },
+      "duration": 150
+    },
+    "groom_adat_walk_up 1.aseprite": {
+      "frame": {
+        "x": 15,
+        "y": 0,
+        "w": 15,
+        "h": 31
+      },
+      "duration": 150
+    },
+    "groom_adat_walk_up 2.aseprite": {
+      "frame": {
+        "x": 30,
+        "y": 0,
+        "w": 15,
+        "h": 31
+      },
+      "duration": 150
+    },
+    "groom_adat_walk_up 3.aseprite": {
+      "frame": {
+        "x": 45,
+        "y": 0,
+        "w": 15,
+        "h": 31
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "groom_adat_walk_up_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 60,
+      "h": 31
+    },
+    "scale": "1"
+  }
+}
