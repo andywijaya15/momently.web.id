@@ -69,10 +69,14 @@ a {
   display: flex;
   flex-direction: column;
 }
+.rpg-player-shell.rpg-player-compact {
+  min-height: unset;
+}
 .rpg-stage-pane {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  background: #101420;
 }
 .rpg-content-pane {
   display: flex;
@@ -83,17 +87,18 @@ a {
 }
 @media (min-width: 920px) {
   .rpg-player-shell:not(.rpg-player-compact) {
-    max-width: 1040px;
-    min-height: 600px;
+    max-width: 1060px;
+    min-height: unset;
     display: grid;
-    grid-template-columns: 480px 1fr;
+    grid-template-columns: 520px 1fr;
     align-items: stretch;
   }
   .rpg-player-shell:not(.rpg-player-compact) .rpg-stage-pane {
     border-right: 2px solid var(--border-gold);
   }
   .rpg-player-shell:not(.rpg-player-compact) .rpg-bottom-sheet {
-    max-height: 510px;
+    max-height: 416px;
+    min-height: 416px;
   }
 }
 @media (max-width: 500px) {
@@ -149,7 +154,7 @@ a {
 .rpg-stage-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 960 / 1040;
+  aspect-ratio: 960 / 800;
   background: #0c0f18;
   overflow: hidden;
   flex-shrink: 0;
