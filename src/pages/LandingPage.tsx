@@ -165,7 +165,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             >
               <div className="world-step-badge">{sc.badge}</div>
               <RpgDialogBox speaker={sc.speaker} text={sc.text}>
-                <a href="#coba" className="world-cta-secondary">
+                <a
+                  href="#coba"
+                  className="world-cta-secondary"
+                  onClick={() => {
+                    setVenueBg(sc.venue);
+                    setAttire(sc.attire);
+                    setPet(sc.pet);
+                  }}
+                >
                   Coba Venue Ini ▾
                 </a>
                 <button

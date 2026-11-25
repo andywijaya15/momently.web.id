@@ -719,26 +719,45 @@ a {
 }
 .world-sprite {
   position: absolute;
+  width: auto;
   image-rendering: pixelated;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
   animation: world-bob 1.6s steps(2, end) infinite;
+  animation-play-state: paused;
+  opacity: 0.88;
+  transition: opacity 0.3s ease;
+}
+.world-scene.world-scene-active .world-sprite {
+  animation-play-state: running;
+  opacity: 1;
 }
 .world-sprite-groom {
-  width: calc(32px * 3.2);
-  left: calc(50% - 44px);
-  top: 47%;
+  height: 132px;
+  left: calc(50% - 54px);
+  top: 48%;
 }
 .world-sprite-bride {
-  width: calc(32px * 3.2);
-  left: calc(50% + 44px);
-  top: 47%;
+  height: 132px;
+  left: calc(50% + 54px);
+  top: 48%;
   animation-delay: 0.4s;
 }
 .world-sprite-pet {
-  width: calc(24px * 3);
+  height: 72px;
   left: 50%;
-  top: calc(47% + 76px);
+  top: calc(48% + 66px);
   animation-delay: 0.2s;
+}
+@media (max-width: 520px) {
+  .world-sprite-groom,
+  .world-sprite-bride {
+    height: 108px;
+    top: 31%;
+  }
+  .world-sprite-pet {
+    height: 58px;
+    top: calc(31% + 54px);
+  }
 }
 
 .world-scene-overlay {
@@ -842,6 +861,7 @@ a {
 
 /* SECTION #COBA ("COBA SENDIRI") */
 .world-try-section {
+  scroll-margin-top: 60px;
   padding: 64px 16px;
   background: radial-gradient(circle at top, #1f263b 0%, var(--bg-slate) 100%);
   border-top: 3px solid var(--gold);

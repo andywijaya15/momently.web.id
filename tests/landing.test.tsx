@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act, cleanup } from "@testing-library/react";
 import { WorldScene } from "../src/components/landing/WorldScene";
 import { useActiveScene } from "../src/components/landing/useActiveScene";
 import { RpgDialogBox } from "../src/components/landing/RpgDialogBox";
@@ -20,9 +20,13 @@ const SceneProbe: React.FC = () => {
 
 describe("Landing WorldScene and useActiveScene", () => {
   const origIO = window.IntersectionObserver;
+  const origMatchMedia = window.matchMedia;
 
   afterEach(() => {
+    cleanup();
     window.IntersectionObserver = origIO;
+    window.matchMedia = origMatchMedia;
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -82,6 +86,45 @@ describe("Landing WorldScene and useActiveScene", () => {
     const typed = container.querySelector(".rpg-dialog-typed");
     expect(srOnly?.textContent).toBe(text);
     expect((typed?.textContent || "").length).toBeLessThan(text.length);
-    vi.useRealTimers();
+  });
+
+  it("tracks intersection ratios across partial IntersectionObserver batches without flipping prematurely", () => {
+    let ioCallback: ((entries: Array<{ target: Element; isIntersecting: boolean; intersectionRatio: number }>) => void) | null = null;
+    const observed: Element[] = [];
+    window.IntersectionObserver = vi.fn().mockImplementation((cb) => {
+      ioCallback = cb;
+      return {
+        observe: (el: Element) => observed.push(el),
+        disconnect: vi.fn(),
+      };
+    }) as unknown as typeof IntersectionObserver;
+
+    render(<SceneProbe />);
+    expect(observed.length).toBe(3);
+
+    // Batch 1: Scene 0 is 0.8 visible
+    act(() => {
+      ioCallback?.([
+        { target: observed[0], isIntersecting: true, intersectionRatio: 0.8 },
+      ]);
+    });
+    expect(screen.getByTestId("active-idx").textContent).toBe("0");
+
+    // Batch 2 (partial): Scene 1 enters at 0.35 while Scene 0 is still at 0.8 -> must remain 0
+    act(() => {
+      ioCallback?.([
+        { target: observed[1], isIntersecting: true, intersectionRatio: 0.35 },
+      ]);
+    });
+    expect(screen.getByTestId("active-idx").textContent).toBe("0");
+
+    // Batch 3 (partial): Scene 1 reaches 0.75 while Scene 0 drops to 0.25 -> flips to 1
+    act(() => {
+      ioCallback?.([
+        { target: observed[0], isIntersecting: true, intersectionRatio: 0.25 },
+        { target: observed[1], isIntersecting: true, intersectionRatio: 0.75 },
+      ]);
+    });
+    expect(screen.getByTestId("active-idx").textContent).toBe("1");
   });
 });

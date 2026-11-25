@@ -124,7 +124,12 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   };
 
   return (
-    <div className={`rpg-player-shell ${compact ? "rpg-player-compact" : ""}`}>
+    <div
+      className={`rpg-player-shell ${compact ? "rpg-player-compact" : ""}`}
+      data-venue={inv.venue_bg}
+      data-attire={inv.attire_style}
+      data-pet={inv.companion_pet}
+    >
       <div className="rpg-stage-pane">
         {/* TOP HUD */}
         <div className="rpg-hud-top">

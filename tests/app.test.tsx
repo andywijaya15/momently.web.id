@@ -48,8 +48,11 @@ describe("Host & Path Router and Interactive Landing Page", () => {
     expect(navTarget).toBe("/u/raka-nadya");
 
     const beachBtn = screen.getByRole("button", { name: /Tepi Pantai Tropis/i });
+    const playerShell = document.querySelector(".rpg-player-shell");
+    expect(playerShell?.getAttribute("data-venue")).toBe("venue_pendopo_courtyard");
     fireEvent.click(beachBtn);
     expect(beachBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(playerShell?.getAttribute("data-venue")).toBe("venue_beach_ceremony");
     expect(screen.getAllByText(/Raka & Nadya/i).length).toBeGreaterThan(0);
   });
 });
