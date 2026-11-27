@@ -65,7 +65,7 @@ async function saveInvitationChildren(
           stripHtmlTags(e.title || "Acara", 100),
           stripHtmlTags(e.event_date || e.date || defaultDate, 40),
           stripHtmlTags(e.start_time || "09:00 WIB", 40),
-          stripHtmlTags(e.end_time || "11:00 WIB", 40),
+          stripHtmlTags(e.end_time !== undefined ? e.end_time : "11:00 WIB", 40),
           stripHtmlTags(e.venue_name || "Lokasi Acara", 140),
           stripHtmlTags(e.address || e.venue_address || "", 240),
           sanitizeSafeUrl(e.map_url, 300),

@@ -210,6 +210,46 @@ describe("Hono API & Review Focus security checks", () => {
     expect(pubData.invitation.user_id).toBe("");
   });
 
+  it("persists empty end_time as empty string and keeps empty love_stories and gift_accounts arrays", async () => {
+    const reg = await app.request("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "blankend@test.id", password: "password123", name: "Blank End" }),
+    });
+    const cookie = reg.headers.get("set-cookie")!;
+
+    const createRes = await app.request("/api/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        slug: "lidia-andy",
+        groom_name: "Andy Wijaya",
+        groom_nickname: "Andy",
+        bride_name: "Lidia Wulansari",
+        bride_nickname: "Lidia",
+        wedding_date: "2026-12-20",
+        events: [
+          {
+            title: "Akad Nikah",
+            event_date: "2026-12-20",
+            start_time: "08:00 WIB",
+            end_time: "",
+            venue_name: "Masjid Agung",
+            address: "Jakarta",
+          },
+        ],
+        love_stories: [],
+        gift_accounts: [],
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    expect(created.events).toHaveLength(1);
+    expect(created.events[0].end_time).toBe("");
+    expect(created.love_stories).toEqual([]);
+    expect(created.gift_accounts).toEqual([]);
+  });
+
   it("enforces rate limiting (429) on public RSVP endpoint", async () => {
     let lastStatus = 201;
     for (let i = 0; i < 8; i++) {
