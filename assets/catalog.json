@@ -1318,5 +1318,65 @@
     "sheet": "ui/icon_livestream.png",
     "aseprite": "aseprite/icon_livestream.aseprite",
     "desc": "Siaran langsung"
+  },
+  {
+    "category": "backgrounds",
+    "name": "quest_map_pendopo",
+    "width": 960,
+    "height": 1280,
+    "frames": 1,
+    "scale": 4,
+    "png": "backgrounds/quest_map_pendopo.png",
+    "sheet": "backgrounds/quest_map_pendopo.png",
+    "aseprite": "aseprite/quest_map_pendopo.aseprite",
+    "desc": "Peta janur, jembatan bunga, dan pendopo akad"
+  },
+  {
+    "category": "characters",
+    "name": "groom_modern_walk_right",
+    "width": 60,
+    "height": 128,
+    "frames": 4,
+    "scale": 4,
+    "png": "characters/groom_modern_walk_right.png",
+    "sheet": "characters/groom_modern_walk_right_sheet.png",
+    "aseprite": "aseprite/groom_modern_walk_right.aseprite",
+    "desc": "Pengantin pria tuxedo \u2014 jalan ke kanan (4f)"
+  },
+  {
+    "category": "characters",
+    "name": "bride_modern_walk_right",
+    "width": 96,
+    "height": 140,
+    "frames": 4,
+    "scale": 4,
+    "png": "characters/bride_modern_walk_right.png",
+    "sheet": "characters/bride_modern_walk_right_sheet.png",
+    "aseprite": "aseprite/bride_modern_walk_right.aseprite",
+    "desc": "Pengantin wanita gaun putih \u2014 jalan ke kanan (4f)"
+  },
+  {
+    "category": "characters",
+    "name": "groom_adat_walk_right",
+    "width": 56,
+    "height": 124,
+    "frames": 4,
+    "scale": 4,
+    "png": "characters/groom_adat_walk_right.png",
+    "sheet": "characters/groom_adat_walk_right_sheet.png",
+    "aseprite": "aseprite/groom_adat_walk_right.aseprite",
+    "desc": "Pengantin pria beskap \u2014 jalan ke kanan (4f)"
+  },
+  {
+    "category": "characters",
+    "name": "bride_adat_walk_right",
+    "width": 56,
+    "height": 132,
+    "frames": 4,
+    "scale": 4,
+    "png": "characters/bride_adat_walk_right.png",
+    "sheet": "characters/bride_adat_walk_right_sheet.png",
+    "aseprite": "aseprite/bride_adat_walk_right.aseprite",
+    "desc": "Pengantin wanita kebaya siger \u2014 jalan ke kanan (4f)"
   }
 ]

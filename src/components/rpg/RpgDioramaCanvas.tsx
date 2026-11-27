@@ -1,6 +1,62 @@
 import React, { useEffect, useRef } from "react";
-import { getAssetMeta } from "../../lib/assets";
+import { getAssetMeta, hasAsset } from "../../lib/assets";
 import type { InvitationBundle, VenueBgKey } from "../../types";
+
+export const QUEST_MAP_LOGICAL_W = 240;
+export const QUEST_MAP_LOGICAL_H = 320;
+
+export const QUEST_MAP_WAYPOINTS: ReadonlyArray<readonly [number, number]> = [
+  [120, 304],
+  [120, 260],
+  [121, 228],
+  [147, 204],
+  [160, 192],
+  [162, 180],
+  [152, 166],
+  [135, 147],
+  [108, 139],
+  [86, 138],
+  [84, 123],
+  [102, 112],
+  [118, 102],
+  [120, 91],
+];
+
+export type QuestMapDestination = "pendopo" | "wishes" | "gift";
+
+export const QUEST_MAP_PINS: Record<
+  QuestMapDestination,
+  readonly [number, number]
+> = {
+  pendopo: [120, 56],
+  wishes: [48, 218],
+  gift: [200, 218],
+};
+
+export type WalkDirection = "walk_down" | "walk_up" | "walk_right" | "walk_left";
+
+export function pickWalkDirection(dx: number, dy: number): WalkDirection {
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx >= 0 ? "walk_right" : "walk_left";
+  }
+  return dy < 0 ? "walk_up" : "walk_down";
+}
+
+export function resolveCoupleSprite(
+  role: "groom" | "bride",
+  attireStyle: "adat" | "modern",
+  walkDir: WalkDirection,
+  assetCheck: (name: string) => boolean = hasAsset
+): { name: string; flip: boolean } {
+  if (walkDir === "walk_right" || walkDir === "walk_left") {
+    const sideName = `${role}_${attireStyle}_walk_right`;
+    if (assetCheck(sideName)) {
+      return { name: sideName, flip: walkDir === "walk_left" };
+    }
+    return { name: `${role}_${attireStyle}_walk_down`, flip: false };
+  }
+  return { name: `${role}_${attireStyle}_${walkDir}`, flip: false };
+}
 
 export interface RpgDioramaCanvasProps {
   bundle: InvitationBundle;
@@ -8,6 +64,8 @@ export interface RpgDioramaCanvasProps {
   isChestOpen: boolean;
   guestName: string;
   mode?: "public" | "compact";
+  sceneMode?: "map" | "venue";
+  mapDestination?: QuestMapDestination;
 }
 
 export function formatIndonesianDate(raw: string): string {
@@ -127,12 +185,13 @@ export interface BuildChapterSceneSpritesParams {
   companionPet: string;
   musicTheme: string;
   chapter: number;
+  coupleX?: number;
   coupleY: number;
-  walkDir: "walk_down" | "walk_up";
+  walkDir: WalkDirection;
   coupleFrame: number;
   petFrame: number;
   isChestOpen: boolean;
-  rsvps: ReadonlyArray<{ avatar_key?: string | null }>;
+  rsvps: ReadonlyArray<{ avatar_key?: string | null; is_hidden?: number }>;
   minLogicalX: number;
   maxLogicalX: number;
   maxLogicalY: number;
@@ -179,6 +238,7 @@ export function buildChapterSceneSprites(
     companionPet,
     musicTheme,
     chapter,
+    coupleX = 111,
     coupleY,
     walkDir,
     coupleFrame,
@@ -270,42 +330,50 @@ export function buildChapterSceneSprites(
         { name: "fx_confetti", x: 188, y: 96, layer: "overlay" }
       );
     }
-    rsvps.slice(0, RSVP_GUEST_SLOTS.length).forEach((r, idx) => {
-      const [gx, gy] = RSVP_GUEST_SLOTS[idx];
-      actors.push({
-        name: r.avatar_key || "guest_man_batik",
-        x: gx,
-        y: gy,
-        layer: "actor",
+    rsvps
+      .filter((r) => !r.is_hidden)
+      .slice(0, RSVP_GUEST_SLOTS.length)
+      .forEach((r, idx) => {
+        const [gx, gy] = RSVP_GUEST_SLOTS[idx];
+        actors.push({
+          name: r.avatar_key || "guest_man_batik",
+          x: gx,
+          y: gy,
+          layer: "actor",
+        });
+        const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
+        overlays.push({
+          name: idx % 2 === 0 ? "emote_heart" : "emote_smile",
+          x: gx + 2,
+          y: gy - 16 + bob,
+          layer: "overlay",
+        });
       });
-      const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
-      overlays.push({
-        name: idx % 2 === 0 ? "emote_heart" : "emote_smile",
-        x: gx + 2,
-        y: gy - 16 + bob,
-        layer: "overlay",
-      });
-    });
   }
+
+  const groomSpr = resolveCoupleSprite("groom", attireStyle, walkDir);
+  const brideSpr = resolveCoupleSprite("bride", attireStyle, walkDir);
 
   actors.push(
     {
-      name: `groom_${attireStyle}_${walkDir}`,
-      x: 100,
+      name: groomSpr.name,
+      flip: groomSpr.flip,
+      x: coupleX - 11,
       y: coupleY,
       frame: coupleFrame,
       layer: "actor",
     },
     {
-      name: `bride_${attireStyle}_${walkDir}`,
-      x: 122,
+      name: brideSpr.name,
+      flip: brideSpr.flip,
+      x: coupleX + 11,
       y: coupleY,
       frame: coupleFrame,
       layer: "actor",
     },
     {
       name: companionPet || "pet_bunny_ringbearer",
-      x: 111,
+      x: coupleX,
       y: coupleY + 36,
       frame: petFrame,
       layer: "actor",
@@ -314,7 +382,7 @@ export function buildChapterSceneSprites(
 
   overlays.push({
     name: "emote_heart",
-    x: 112,
+    x: coupleX + 1,
     y: coupleY - 19 + (reduced ? 0 : Math.sin(tick / 10) * 1.5),
     layer: "overlay",
   });
@@ -328,12 +396,312 @@ export function buildChapterSceneSprites(
   return [...floors, ...actors, ...overlays];
 }
 
+const QUEST_MAP_GUEST_SLOTS: ReadonlyArray<readonly [number, number]> = [
+  [24, 204],
+  [48, 204],
+  [72, 204],
+  [26, 240],
+  [50, 240],
+  [74, 240],
+];
+
+function getQuestMapBranch(
+  destination: QuestMapDestination
+): ReadonlyArray<readonly [number, number]> {
+  if (destination === "wishes") {
+    return [QUEST_MAP_WAYPOINTS[2], [107, 228]];
+  }
+  if (destination === "gift") {
+    return [QUEST_MAP_WAYPOINTS[2], QUEST_MAP_WAYPOINTS[3], [145, 214]];
+  }
+  return QUEST_MAP_WAYPOINTS.slice(2);
+}
+
+export function getQuestMapRoute(
+  destination: QuestMapDestination
+): ReadonlyArray<readonly [number, number]> {
+  if (destination === "pendopo") return QUEST_MAP_WAYPOINTS;
+  return [
+    QUEST_MAP_WAYPOINTS[0],
+    QUEST_MAP_WAYPOINTS[1],
+    ...getQuestMapBranch(destination),
+  ];
+}
+
+function buildQuestMapReroute(
+  fromX: number,
+  fromY: number,
+  destination: QuestMapDestination
+): ReadonlyArray<readonly [number, number]> {
+  const pts: Array<readonly [number, number]> = [[fromX, fromY]];
+  if (fromY < 204) {
+    // Walk back down the northern winding path & bridge to the junction at [121, 228]
+    const northBack = QUEST_MAP_WAYPOINTS.slice(3)
+      .filter(([, py]) => py > fromY + 1)
+      .reverse();
+    pts.push(...northBack);
+  }
+  for (const node of getQuestMapBranch(destination)) {
+    const prev = pts[pts.length - 1];
+    if (Math.hypot(node[0] - prev[0], node[1] - prev[1]) > 1) {
+      pts.push(node);
+    }
+  }
+  return pts.length >= 2 ? pts : [pts[0], pts[0]];
+}
+
+export function samplePolylineAtDistance(
+  points: ReadonlyArray<readonly [number, number]>,
+  distance: number
+): {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  arrived: boolean;
+  totalLength: number;
+} {
+  if (points.length === 0) {
+    return { x: 120, y: 91, dx: 0, dy: 1, arrived: true, totalLength: 0 };
+  }
+  if (points.length === 1) {
+    return {
+      x: points[0][0],
+      y: points[0][1],
+      dx: 0,
+      dy: 1,
+      arrived: true,
+      totalLength: 0,
+    };
+  }
+
+  let totalLength = 0;
+  const segs: Array<{
+    x0: number;
+    y0: number;
+    dx: number;
+    dy: number;
+    len: number;
+  }> = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len > 0) {
+      segs.push({ x0, y0, dx, dy, len });
+      totalLength += len;
+    }
+  }
+
+  if (segs.length === 0) {
+    const last = points[points.length - 1];
+    return { x: last[0], y: last[1], dx: 0, dy: 1, arrived: true, totalLength: 0 };
+  }
+
+  if (!Number.isFinite(distance) || distance >= totalLength) {
+    const lastPt = points[points.length - 1];
+    const lastSeg = segs[segs.length - 1];
+    return {
+      x: lastPt[0],
+      y: lastPt[1],
+      dx: lastSeg.dx,
+      dy: lastSeg.dy,
+      arrived: true,
+      totalLength,
+    };
+  }
+
+  if (distance <= 0) {
+    const firstSeg = segs[0];
+    return {
+      x: firstSeg.x0,
+      y: firstSeg.y0,
+      dx: firstSeg.dx,
+      dy: firstSeg.dy,
+      arrived: false,
+      totalLength,
+    };
+  }
+
+  let rem = distance;
+  for (const seg of segs) {
+    if (rem <= seg.len) {
+      const t = rem / seg.len;
+      return {
+        x: seg.x0 + seg.dx * t,
+        y: seg.y0 + seg.dy * t,
+        dx: seg.dx,
+        dy: seg.dy,
+        arrived: false,
+        totalLength,
+      };
+    }
+    rem -= seg.len;
+  }
+
+  const lastPt = points[points.length - 1];
+  const lastSeg = segs[segs.length - 1];
+  return {
+    x: lastPt[0],
+    y: lastPt[1],
+    dx: lastSeg.dx,
+    dy: lastSeg.dy,
+    arrived: true,
+    totalLength,
+  };
+}
+
+function placeActorByFeet(
+  name: string,
+  footX: number,
+  footY: number,
+  extra?: { frame?: number; flip?: boolean }
+): SceneSprite {
+  const meta = getAssetMeta(name);
+  const w = meta.width / meta.scale;
+  const h = meta.height / meta.scale;
+  return {
+    name,
+    x: footX - w / 2,
+    y: footY - h,
+    layer: "actor",
+    ...extra,
+  };
+}
+
+export interface BuildQuestMapSceneSpritesParams {
+  attireStyle: "adat" | "modern";
+  companionPet: string;
+  mapDestination: QuestMapDestination;
+  waypoints?: ReadonlyArray<readonly [number, number]>;
+  walkDistance: number;
+  tick: number;
+  reduced: boolean;
+  isChestOpen: boolean;
+  hasGiftAccounts: boolean;
+  rsvps: ReadonlyArray<{ avatar_key?: string | null; is_hidden?: number }>;
+}
+
+/** Builds all Quest Map sprites (guests, gift chest, walking/arrived couple, pet, emotes) Y-sorted by feet. */
+export function buildQuestMapSceneSprites(
+  params: BuildQuestMapSceneSpritesParams
+): SceneSprite[] {
+  const {
+    attireStyle,
+    companionPet,
+    mapDestination,
+    waypoints,
+    walkDistance,
+    tick,
+    reduced,
+    isChestOpen,
+    hasGiftAccounts,
+    rsvps,
+  } = params;
+
+  const actors: SceneSprite[] = [];
+  const overlays: SceneSprite[] = [];
+
+  const visibleRsvps = rsvps.filter((r) => !r.is_hidden);
+  visibleRsvps.slice(0, QUEST_MAP_GUEST_SLOTS.length).forEach((r, idx) => {
+    const [gx, gy] = QUEST_MAP_GUEST_SLOTS[idx];
+    const guestSprite = placeActorByFeet(r.avatar_key || "guest_man_batik", gx, gy);
+    actors.push(guestSprite);
+    const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
+    const emoteMeta = getAssetMeta("emote_heart");
+    const emoteW = emoteMeta.width / emoteMeta.scale;
+    overlays.push({
+      name: idx % 2 === 0 ? "emote_heart" : "emote_smile",
+      x: gx - emoteW / 2,
+      y: guestSprite.y - 18 + bob,
+      layer: "overlay",
+    });
+  });
+
+  if (hasGiftAccounts) {
+    const chestFootX = QUEST_MAP_PINS.gift[0] + 4;
+    const chestFootY = QUEST_MAP_PINS.gift[1] + 6;
+    const chestSprite = placeActorByFeet(
+      isChestOpen ? "gift_chest_open" : "gift_chest_closed",
+      chestFootX,
+      chestFootY
+    );
+    actors.push(chestSprite);
+    if (isChestOpen) {
+      overlays.push(
+        { name: "fx_sparkle", x: chestFootX + 2, y: chestSprite.y - 8, layer: "overlay" },
+        { name: "fx_confetti", x: chestFootX - 8, y: chestSprite.y - 12, layer: "overlay" }
+      );
+    }
+  }
+
+  const route = waypoints ?? getQuestMapRoute(mapDestination);
+  const sample = reduced
+    ? samplePolylineAtDistance(route, Number.POSITIVE_INFINITY)
+    : samplePolylineAtDistance(route, walkDistance);
+
+  const isWalking = !reduced && !sample.arrived;
+  const walkDir: WalkDirection = isWalking
+    ? pickWalkDirection(sample.dx, sample.dy)
+    : "walk_down";
+  const coupleFrame = isWalking ? Math.floor(tick / 9) % 4 : 0;
+  const petFrame = reduced ? 0 : Math.floor(tick / 14) % 2;
+
+  const groomResolved = resolveCoupleSprite("groom", attireStyle, walkDir);
+  const brideResolved = resolveCoupleSprite("bride", attireStyle, walkDir);
+
+  const groomActor = placeActorByFeet(
+    groomResolved.name,
+    sample.x - 10,
+    sample.y,
+    { frame: coupleFrame, flip: groomResolved.flip }
+  );
+  const brideActor = placeActorByFeet(
+    brideResolved.name,
+    sample.x + 10,
+    sample.y,
+    { frame: coupleFrame, flip: brideResolved.flip }
+  );
+
+  const petFootX = sample.y > 294 ? sample.x + 32 : sample.x;
+  const petFootY = sample.y > 294 ? sample.y : sample.y + 25;
+  const petActor = placeActorByFeet(
+    companionPet || "pet_bunny_ringbearer",
+    petFootX,
+    petFootY,
+    { frame: petFrame }
+  );
+
+  actors.push(groomActor, brideActor, petActor);
+
+  const heartMeta = getAssetMeta("emote_heart");
+  const heartW = heartMeta.width / heartMeta.scale;
+  overlays.push({
+    name: "emote_heart",
+    x: sample.x - heartW / 2,
+    y: Math.min(groomActor.y, brideActor.y) - 19 + (reduced ? 0 : Math.sin(tick / 10) * 1.5),
+    layer: "overlay",
+  });
+
+  const feetY = (sprite: SceneSprite) => {
+    const meta = getAssetMeta(sprite.name);
+    return sprite.y + meta.height / meta.scale;
+  };
+  actors.sort((a, b) => feetY(a) - feetY(b));
+
+  return [...actors, ...overlays];
+}
+
 export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   bundle,
   chapter,
   isChestOpen,
   guestName,
   mode = "compact",
+  sceneMode = "venue",
+  mapDestination = "pendopo",
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -346,6 +714,10 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     tick: 0,
     coupleY: getChapterCoupleTargetY(0),
     cameraXRatio: 0.66,
+    wasInMap: false,
+    lastMapDest: "pendopo" as QuestMapDestination,
+    mapRoute: QUEST_MAP_WAYPOINTS as ReadonlyArray<readonly [number, number]>,
+    mapDist: 0,
     petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 37) % 240,
       y: (i * 31) % 160,
@@ -357,6 +729,41 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const isMap = sceneMode === "map";
+    const state = animStateRef.current;
+
+    if (chapter === 0) {
+      state.wasInMap = false;
+      state.mapDist = 0;
+    }
+
+    let lastQmapKey = "";
+    const setQmapOverlayVars = (
+      qx: string,
+      qy: string,
+      qw: string,
+      qh: string
+    ) => {
+      const nextKey = `${qx}|${qy}|${qw}|${qh}`;
+      if (nextKey === lastQmapKey) return;
+      lastQmapKey = nextKey;
+      const targets = [
+        canvas.parentElement,
+        canvas.closest<HTMLElement>(".rpg-public-stage-shell"),
+      ];
+      for (const el of targets) {
+        if (!el) continue;
+        el.style.setProperty("--qmap-x", qx);
+        el.style.setProperty("--qmap-y", qy);
+        el.style.setProperty("--qmap-w", qw);
+        el.style.setProperty("--qmap-h", qh);
+      }
+    };
+
+    if (isMap && mode === "compact") {
+      setQmapOverlayVars("0%", "0%", "100%", "100%");
+    }
+
     let ctx: CanvasRenderingContext2D | null = null;
     try {
       ctx = canvas.getContext("2d");
@@ -365,19 +772,20 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     }
     if (!ctx) return;
 
-    const S = 4; // 960x800 framebuffer for 240x200 logical world
+    const S = 4; // 960x800 (venue) or 960x1280 (map) framebuffer at 4x logical
     const reduced = prefersReducedMotion();
     let animId = 0;
     let disposed = false;
-    const state = animStateRef.current;
 
     const syncCanvasDimensions = () => {
       if (mode === "compact") {
-        if (canvas.width !== 960 || canvas.height !== 800) {
-          canvas.width = 960;
-          canvas.height = 800;
+        const compactW = 960;
+        const compactH = isMap ? 1280 : 800;
+        if (canvas.width !== compactW || canvas.height !== compactH) {
+          canvas.width = compactW;
+          canvas.height = compactH;
         }
-        sizeRef.current = { cssW: 960, cssH: 800, dpr: 1 };
+        sizeRef.current = { cssW: compactW, cssH: compactH, dpr: 1 };
         return;
       }
       const rect = canvas.getBoundingClientRect();
@@ -425,11 +833,42 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       let originDevX = 0;
       let originDevY = 0;
       let minLogicalX = 0;
-      let maxLogicalX = 240;
+      let maxLogicalX = QUEST_MAP_LOGICAL_W;
       let minLogicalY = 0;
-      let maxLogicalY = 200;
+      let maxLogicalY = isMap ? QUEST_MAP_LOGICAL_H : 200;
 
-      if (mode === "public") {
+      if (isMap) {
+        if (mode === "compact") {
+          setQmapOverlayVars("0%", "0%", "100%", "100%");
+        } else {
+          const isPortrait = cssW < cssH;
+          const topSafe = cssH < 560 ? 36 : cssW <= 560 ? 62 : 44;
+          const botSafe = cssH < 560 ? 56 : cssW <= 640 ? 132 : 80;
+          const availH = Math.max(240, cssH - topSafe - botSafe);
+          const uniformCssScale = isPortrait
+            ? Math.min(cssW / 208, availH / QUEST_MAP_LOGICAL_H)
+            : Math.min(cssW / QUEST_MAP_LOGICAL_W, availH / QUEST_MAP_LOGICAL_H);
+          const mapCssW = QUEST_MAP_LOGICAL_W * uniformCssScale;
+          const mapCssH = QUEST_MAP_LOGICAL_H * uniformCssScale;
+          const originCssX = (cssW - mapCssW) / 2;
+          const originCssY = topSafe + (availH - mapCssH) / 2;
+          scalePxPerLogical = uniformCssScale * dpr;
+          const devW = cssW * dpr;
+          const devH = cssH * dpr;
+          originDevX = originCssX * dpr;
+          originDevY = originCssY * dpr;
+          minLogicalX = -originDevX / scalePxPerLogical;
+          maxLogicalX = (devW - originDevX) / scalePxPerLogical;
+          minLogicalY = -originDevY / scalePxPerLogical;
+          maxLogicalY = (devH - originDevY) / scalePxPerLogical;
+          setQmapOverlayVars(
+            `${(originCssX / cssW) * 100}%`,
+            `${(originCssY / cssH) * 100}%`,
+            `${(mapCssW / cssW) * 100}%`,
+            `${(mapCssH / cssH) * 100}%`
+          );
+        }
+      } else if (mode === "public") {
         const isPortrait = cssW < cssH;
         const targetXRatio = !isPortrait && chapter === 0 ? 0.66 : 0.5;
         if (reduced) {
@@ -507,6 +946,233 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
 
       const inv = bundle.invitation;
       const style = inv.attire_style === "modern" ? "modern" : "adat";
+
+      if (isMap) {
+        const mapImg = ensureImg("quest_map_pendopo");
+        if (mode === "compact") {
+          spr("quest_map_pendopo", 0, 0);
+        } else if (mapImg && mapImg.naturalWidth) {
+          const mainX = Math.round(originDevX);
+          const mainY = Math.round(originDevY);
+          const mainW = Math.round(QUEST_MAP_LOGICAL_W * scalePxPerLogical);
+          const mainH = Math.round(QUEST_MAP_LOGICAL_H * scalePxPerLogical);
+
+          ctx.drawImage(
+            mapImg,
+            0,
+            0,
+            mapImg.naturalWidth,
+            mapImg.naturalHeight,
+            mainX,
+            mainY,
+            mainW,
+            mainH
+          );
+
+          const wingSrcW = 240;
+          const wingLogW = wingSrcW / 4;
+          const wingPixW = Math.max(16, Math.round(wingLogW * scalePxPerLogical));
+
+          const drawStripAcrossSpan = (
+            srcY: number,
+            srcH: number,
+            dstY: number,
+            dstH: number,
+            flipY: boolean
+          ) => {
+            const blit = (
+              sx: number,
+              sw: number,
+              dx: number,
+              dw: number,
+              flipX: boolean
+            ) => {
+              ctx.save();
+              ctx.translate(flipX ? dx + dw : dx, flipY ? dstY + dstH : dstY);
+              ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+              ctx.drawImage(mapImg, sx, srcY, sw, srcH, 0, 0, dw, dstH);
+              ctx.restore();
+            };
+
+            blit(0, mapImg.naturalWidth, mainX, mainW, false);
+
+            let lx = 0;
+            let lIter = 0;
+            while (lx > minLogicalX) {
+              const dx = Math.round(originDevX + (lx - wingLogW) * scalePxPerLogical);
+              blit(0, wingSrcW, dx, wingPixW + 2, lIter % 2 === 0);
+              lx -= wingLogW;
+              lIter++;
+            }
+
+            let rx = QUEST_MAP_LOGICAL_W;
+            let rIter = 0;
+            while (rx < maxLogicalX) {
+              const dx = Math.round(originDevX + rx * scalePxPerLogical) - 1;
+              blit(
+                mapImg.naturalWidth - wingSrcW,
+                wingSrcW,
+                dx,
+                wingPixW + 2,
+                rIter % 2 === 0
+              );
+              rx += wingLogW;
+              rIter++;
+            }
+          };
+
+          // Side wings along main vertical span
+          let lx = 0;
+          let leftIter = 0;
+          while (lx > minLogicalX) {
+            const drawX = Math.round(originDevX + (lx - wingLogW) * scalePxPerLogical);
+            ctx.save();
+            if (leftIter % 2 === 0) {
+              ctx.translate(drawX + wingPixW + 2, mainY);
+              ctx.scale(-1, 1);
+              ctx.drawImage(mapImg, 0, 0, wingSrcW, mapImg.naturalHeight, 0, 0, wingPixW + 2, mainH);
+            } else {
+              ctx.drawImage(mapImg, 0, 0, wingSrcW, mapImg.naturalHeight, drawX, mainY, wingPixW + 2, mainH);
+            }
+            ctx.restore();
+            lx -= wingLogW;
+            leftIter++;
+          }
+
+          let rx = QUEST_MAP_LOGICAL_W;
+          let rightIter = 0;
+          while (rx < maxLogicalX) {
+            const drawX = Math.round(originDevX + rx * scalePxPerLogical) - 1;
+            ctx.save();
+            if (rightIter % 2 === 0) {
+              ctx.translate(drawX + wingPixW + 2, mainY);
+              ctx.scale(-1, 1);
+              ctx.drawImage(
+                mapImg,
+                mapImg.naturalWidth - wingSrcW,
+                0,
+                wingSrcW,
+                mapImg.naturalHeight,
+                0,
+                0,
+                wingPixW + 2,
+                mainH
+              );
+            } else {
+              ctx.drawImage(
+                mapImg,
+                mapImg.naturalWidth - wingSrcW,
+                0,
+                wingSrcW,
+                mapImg.naturalHeight,
+                drawX,
+                mainY,
+                wingPixW + 2,
+                mainH
+              );
+            }
+            ctx.restore();
+            rx += wingLogW;
+            rightIter++;
+          }
+
+          // Top golden sky extension
+          if (minLogicalY < 0 && originDevY > 0) {
+            const topSrcH = 96;
+            const topLogH = topSrcH / 4;
+            const topPixH = Math.max(12, Math.round(topLogH * scalePxPerLogical));
+            let ty = 0;
+            let tRow = 0;
+            while (ty > minLogicalY) {
+              const dstY = Math.round(originDevY + (ty - topLogH) * scalePxPerLogical);
+              drawStripAcrossSpan(0, topSrcH, dstY, topPixH + 2, tRow % 2 === 0);
+              ty -= topLogH;
+              tRow++;
+            }
+          }
+
+          // Bottom entrance path & garden extension
+          if (maxLogicalY > QUEST_MAP_LOGICAL_H) {
+            const botSrcH = 144;
+            const botSrcY = mapImg.naturalHeight - botSrcH;
+            const botLogH = botSrcH / 4;
+            const botPixH = Math.max(12, Math.round(botLogH * scalePxPerLogical));
+            let by = QUEST_MAP_LOGICAL_H;
+            let bRow = 0;
+            while (by < maxLogicalY) {
+              const dstY = Math.round(originDevY + by * scalePxPerLogical) - 1;
+              drawStripAcrossSpan(botSrcY, botSrcH, dstY, botPixH + 2, bRow % 2 === 0);
+              by += botLogH;
+              bRow++;
+            }
+          }
+        }
+
+        if (!reduced) {
+          state.tick++;
+        }
+        const tick = reduced ? 0 : state.tick;
+
+        if (!state.wasInMap) {
+          state.wasInMap = true;
+          state.lastMapDest = mapDestination;
+          state.mapRoute = getQuestMapRoute(mapDestination);
+          state.mapDist = 0;
+        } else if (state.lastMapDest !== mapDestination) {
+          const cur = samplePolylineAtDistance(state.mapRoute, state.mapDist);
+          state.lastMapDest = mapDestination;
+          state.mapRoute = buildQuestMapReroute(cur.x, cur.y, mapDestination);
+          state.mapDist = 0;
+        }
+
+        if (!reduced) {
+          const cur = samplePolylineAtDistance(state.mapRoute, state.mapDist);
+          if (!cur.arrived) {
+            state.mapDist = Math.min(cur.totalLength, state.mapDist + 0.85);
+          }
+        }
+
+        const mapSprites = buildQuestMapSceneSprites({
+          attireStyle: style,
+          companionPet: inv.companion_pet || "pet_bunny_ringbearer",
+          mapDestination,
+          waypoints: state.mapRoute,
+          walkDistance: state.mapDist,
+          tick,
+          reduced,
+          isChestOpen,
+          hasGiftAccounts: bundle.gift_accounts.length > 0,
+          rsvps: bundle.rsvps,
+        });
+
+        for (const item of mapSprites) {
+          spr(item.name, item.x, item.y, item.frame ?? 0, item.flip ?? false);
+        }
+
+        const petalLimitY = Math.max(QUEST_MAP_LOGICAL_H, maxLogicalY);
+        const petalSpanW = Math.max(QUEST_MAP_LOGICAL_W, maxLogicalX - minLogicalX);
+        state.petals.forEach((p, idx) => {
+          if (!reduced) {
+            p.y += p.v;
+            p.p += 0.04;
+            if (p.y > petalLimitY) {
+              p.y = minLogicalY - 8;
+              p.x = minLogicalX + ((idx * 47 + tick) % petalSpanW);
+            }
+          }
+          const px =
+            mode === "public"
+              ? minLogicalX + (((p.x - minLogicalX) % petalSpanW + petalSpanW) % petalSpanW)
+              : p.x;
+          spr(
+            p.p % 6 < 3 ? "fx_petal" : "fx_heart",
+            px + (reduced ? 0 : Math.sin(p.p) * 4),
+            p.y
+          );
+        });
+        return;
+      }
+
       const bgImg = ensureImg(inv.venue_bg);
 
       if (mode === "compact") {
@@ -824,7 +1490,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       if (animId) cancelAnimationFrame(animId);
       ro?.disconnect();
     };
-  }, [bundle, chapter, isChestOpen, guestName, mode]);
+  }, [bundle, chapter, isChestOpen, guestName, mode, sceneMode, mapDestination]);
 
   return (
     <canvas

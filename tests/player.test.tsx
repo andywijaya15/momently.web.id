@@ -311,4 +311,125 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
       .map((h) => h.textContent);
     expect(headings).toEqual(["Mempelai Wanita", "Mempelai Pria"]);
   });
+
+  it("opens Quest Map after Buka undangan, opens Jadwal Acara modal from Pendopo pin, restores focus on Tutup, and toggles Pelaminan / Peta Quest in public and compact modes", async () => {
+    const { container, unmount } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi & Keluarga" />
+    );
+
+    // Cover stays on venue scene before opening
+    const shell = container.querySelector(".rpg-public-stage-shell") as HTMLElement;
+    expect(shell.getAttribute("data-scene")).toBe("venue");
+    expect(container.querySelector(".rpg-quest-map-layer")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+
+    // Switches to Quest Map after opening invitation
+    expect(shell.getAttribute("data-scene")).toBe("map");
+    const mapLayer = container.querySelector(".rpg-quest-map-layer") as HTMLElement;
+    expect(mapLayer).not.toBeNull();
+    expect(mapLayer.getAttribute("data-destination")).toBe("pendopo");
+    expect(mapLayer.querySelector(".rpg-quest-map-banner")?.textContent).toBe("Quest Map");
+
+    // Real RSVP wish bubble rendered from DEMO_BUNDLE.rsvps
+    const wishBubble = mapLayer.querySelector(".rpg-map-wish-bubble") as HTMLElement;
+    expect(wishBubble).not.toBeNull();
+    expect(wishBubble.textContent).toMatch(/Selamat menempuh hidup baru/i);
+    expect(wishBubble.textContent).toMatch(/Dimas & Anisa/i);
+
+    // Pendopo event pin shows first event title + venue, opens Jadwal Acara & Lokasi modal, and restores focus on Tutup
+    const pendopoPin = screen.getByRole("button", {
+      name: /Akad Nikah & Panggih Adat/i,
+    });
+    expect(pendopoPin.textContent).toContain("Pendopo Agung Royal Ambarrukmo");
+    fireEvent.click(pendopoPin);
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(
+      within(dialog).getByRole("heading", { level: 2, name: "Jadwal Acara & Lokasi" })
+    ).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog.open).toBe(false);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(pendopoPin);
+    });
+
+    // Wishes & Gift pins update destination and open their modals
+    fireEvent.click(screen.getByRole("button", { name: /Buku Tamu & Doa/i }));
+    expect(dialog.open).toBe(true);
+    expect(mapLayer.getAttribute("data-destination")).toBe("wishes");
+    expect(
+      within(dialog).getByRole("heading", { level: 2, name: "Buku Tamu & RSVP" })
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Amplop & Kado/i }));
+    expect(dialog.open).toBe(true);
+    expect(mapLayer.getAttribute("data-destination")).toBe("gift");
+    expect(
+      within(dialog).getByRole("heading", { level: 2, name: "Amplop Digital & Kado" })
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+
+    // Toggle scene between Pelaminan and Peta Quest in public mode
+    fireEvent.click(screen.getByRole("button", { name: /Pelaminan/i }));
+    expect(shell.getAttribute("data-scene")).toBe("venue");
+    expect(container.querySelector(".rpg-quest-map-layer")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Peta Quest/i }));
+    expect(shell.getAttribute("data-scene")).toBe("map");
+    expect(container.querySelector(".rpg-quest-map-layer")).not.toBeNull();
+
+    unmount();
+
+    // Compact editor preview also opens Quest Map with 3:4 data-scene="map" and toggles cleanly
+    const compactRender = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Sari" compact />
+    );
+    const viewport = compactRender.container.querySelector(
+      ".rpg-stage-viewport"
+    ) as HTMLElement;
+    expect(viewport.getAttribute("data-scene")).toBe("venue");
+
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    expect(viewport.getAttribute("data-scene")).toBe("map");
+    expect(compactRender.container.querySelector(".rpg-quest-map-layer")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Akad Nikah & Panggih Adat/i }));
+    expect(screen.getByText("Rangkaian Acara")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Pelaminan/i }));
+    expect(viewport.getAttribute("data-scene")).toBe("venue");
+    expect(compactRender.container.querySelector(".rpg-quest-map-layer")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Peta Quest/i }));
+    expect(viewport.getAttribute("data-scene")).toBe("map");
+    expect(compactRender.container.querySelector(".rpg-quest-map-layer")).not.toBeNull();
+  });
+
+  it("hides Pendopo pin without events, hides Gift pin without gift_accounts, and renders zero fake wish bubbles when rsvps are empty", () => {
+    const emptyQuestDataBundle: InvitationBundle = {
+      ...DEMO_BUNDLE,
+      events: [],
+      gift_accounts: [],
+      rsvps: [],
+    };
+
+    const { container } = render(
+      <InvitationPlayer bundle={emptyQuestDataBundle} guestName="Budi" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+
+    const mapLayer = container.querySelector(".rpg-quest-map-layer") as HTMLElement;
+    expect(mapLayer).not.toBeNull();
+    expect(mapLayer.querySelector(".rpg-map-pin-pendopo")).toBeNull();
+    expect(mapLayer.querySelector(".rpg-map-pin-gift")).toBeNull();
+    expect(mapLayer.querySelector(".rpg-map-wish-bubble")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Amplop & Kado/i })).toBeNull();
+
+    // Wishes pin remains available so guests can leave the first wish
+    expect(screen.getByRole("button", { name: "Buku Tamu & Doa" })).toBeTruthy();
+  });
 });

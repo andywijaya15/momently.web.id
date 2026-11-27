@@ -1,0 +1,50 @@
+{
+  "frames": {
+    "bride_modern_walk_right 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 140
+      },
+      "duration": 150
+    },
+    "bride_modern_walk_right 1.aseprite": {
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 96,
+        "h": 140
+      },
+      "duration": 150
+    },
+    "bride_modern_walk_right 2.aseprite": {
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 96,
+        "h": 140
+      },
+      "duration": 150
+    },
+    "bride_modern_walk_right 3.aseprite": {
+      "frame": {
+        "x": 288,
+        "y": 0,
+        "w": 96,
+        "h": 140
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "bride_modern_walk_right_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 384,
+      "h": 140
+    },
+    "scale": "1"
+  }
+}

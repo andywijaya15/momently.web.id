@@ -1,10 +1,18 @@
 import { describe, it, expect } from "vitest";
 import {
+  QUEST_MAP_PINS,
+  QUEST_MAP_WAYPOINTS,
   buildChapterSceneSprites,
+  buildQuestMapSceneSprites,
   getChapterCoupleTargetY,
+  getQuestMapRoute,
+  pickWalkDirection,
+  resolveCoupleSprite,
+  samplePolylineAtDistance,
+  type QuestMapDestination,
   type SceneSprite,
 } from "../src/components/rpg/RpgDioramaCanvas";
-import { getAssetMeta } from "../src/lib/assets";
+import { getAssetMeta, hasAsset } from "../src/lib/assets";
 import type { VenueBgKey } from "../src/types";
 
 function getBox(s: SceneSprite) {
@@ -218,5 +226,145 @@ describe("RpgDioramaCanvas scene layout & Y-sorting", () => {
     });
     expect(compactBallroom.some((s) => s.name === "tile_carpet_red")).toBe(false);
     expect(compactBallroom.some((s) => s.name === "brass_floor_lantern")).toBe(false);
+  });
+
+  it("checks catalog presence with hasAsset, picks 4-way walk directions, and preserves adat attire if side-walk were missing", () => {
+    expect(hasAsset("quest_map_pendopo")).toBe(true);
+    expect(hasAsset("groom_modern_walk_right")).toBe(true);
+    expect(hasAsset("bride_modern_walk_right")).toBe(true);
+    expect(hasAsset("groom_adat_walk_right")).toBe(true);
+    expect(hasAsset("bride_adat_walk_right")).toBe(true);
+    expect(hasAsset("non_existent_sprite_xyz")).toBe(false);
+
+    expect(pickWalkDirection(24, -10)).toBe("walk_right");
+    expect(pickWalkDirection(-18, 6)).toBe("walk_left");
+    expect(pickWalkDirection(4, -20)).toBe("walk_up");
+    expect(pickWalkDirection(10, -10)).toBe("walk_up");
+    expect(pickWalkDirection(-3, 15)).toBe("walk_down");
+    expect(pickWalkDirection(0, 0)).toBe("walk_down");
+
+    expect(resolveCoupleSprite("groom", "modern", "walk_right")).toEqual({
+      name: "groom_modern_walk_right",
+      flip: false,
+    });
+    expect(resolveCoupleSprite("bride", "modern", "walk_left")).toEqual({
+      name: "bride_modern_walk_right",
+      flip: true,
+    });
+    expect(resolveCoupleSprite("groom", "adat", "walk_right")).toEqual({
+      name: "groom_adat_walk_right",
+      flip: false,
+    });
+    expect(resolveCoupleSprite("bride", "adat", "walk_left")).toEqual({
+      name: "bride_adat_walk_right",
+      flip: true,
+    });
+
+    // Fallback when side-walk sheet is unavailable: keep adat attire (never substitute modern tuxedo)
+    expect(resolveCoupleSprite("groom", "adat", "walk_left", () => false)).toEqual({
+      name: "groom_adat_walk_down",
+      flip: false,
+    });
+    expect(resolveCoupleSprite("bride", "adat", "walk_right", () => false)).toEqual({
+      name: "bride_adat_walk_down",
+      flip: false,
+    });
+  });
+
+  it("builds Quest Map sprites with exact feet alignment, side-walk interpolation, reduced-motion arrival snap, and clean empty states", () => {
+    // Empty RSVPs & no gift accounts -> zero fake guests and zero gift chest
+    const emptyMap = buildQuestMapSceneSprites({
+      attireStyle: "adat",
+      companionPet: "pet_bunny_ringbearer",
+      mapDestination: "pendopo",
+      walkDistance: 0,
+      tick: 27,
+      reduced: true,
+      isChestOpen: false,
+      hasGiftAccounts: false,
+      rsvps: [{ avatar_key: "guest_man_batik", is_hidden: 1 }],
+    });
+
+    expect(emptyMap.some((s) => s.name.startsWith("guest_"))).toBe(false);
+    expect(emptyMap.some((s) => s.name.startsWith("gift_chest_"))).toBe(false);
+
+    // Reduced motion snaps straight to final Pendopo waypoint [120, 91] in idle walk_down frame 0
+    const pendopoEnd = QUEST_MAP_WAYPOINTS[QUEST_MAP_WAYPOINTS.length - 1];
+    const groomArrived = emptyMap.find((s) => s.name === "groom_adat_walk_down")!;
+    const brideArrived = emptyMap.find((s) => s.name === "bride_adat_walk_down")!;
+    expect(groomArrived.frame).toBe(0);
+    expect(groomArrived.flip).toBe(false);
+    expect(getBox(groomArrived).y2).toBeCloseTo(pendopoEnd[1], 5);
+    expect(getBox(brideArrived).y2).toBeCloseTo(pendopoEnd[1], 5);
+
+    // Active motion along bridge segment [132, 147] -> [112, 139] (dx = -20, dy = -8 -> walk_left => walk_right + flip: true)
+    const bridgeSeg: ReadonlyArray<readonly [number, number]> = [
+      [132, 147],
+      [112, 139],
+    ];
+    const walkingLeft = buildQuestMapSceneSprites({
+      attireStyle: "modern",
+      companionPet: "pet_cat_flowercrown",
+      mapDestination: "pendopo",
+      waypoints: bridgeSeg,
+      walkDistance: 10,
+      tick: 18, // floor(18/9) % 4 === 2
+      reduced: false,
+      isChestOpen: true,
+      hasGiftAccounts: true,
+      rsvps: worstCaseRsvps,
+    });
+    const groomLeft = walkingLeft.find((s) => s.name === "groom_modern_walk_right")!;
+    const brideLeft = walkingLeft.find((s) => s.name === "bride_modern_walk_right")!;
+    expect(groomLeft.flip).toBe(true);
+    expect(brideLeft.flip).toBe(true);
+    expect(groomLeft.frame).toBe(2);
+    expect(walkingLeft.some((s) => s.name === "gift_chest_open")).toBe(true);
+    expect(walkingLeft.some((s) => s.name === "fx_sparkle")).toBe(true);
+    expect(walkingLeft.filter((s) => s.name.startsWith("guest_"))).toHaveLength(6);
+
+    // Verify zero actor-actor overlaps and feet Y-sorting at all 3 Quest Map destinations
+    const destinations: QuestMapDestination[] = ["pendopo", "wishes", "gift"];
+    for (const mapDestination of destinations) {
+      for (const attireStyle of ["adat", "modern"] as const) {
+        const route = getQuestMapRoute(mapDestination);
+        const total = samplePolylineAtDistance(route, Number.POSITIVE_INFINITY).totalLength;
+        expect(total).toBeGreaterThan(50);
+
+        for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+          const sprites = buildQuestMapSceneSprites({
+            attireStyle,
+            companionPet: "pet_bunny_ringbearer",
+            mapDestination,
+            walkDistance: total * ratio,
+            tick: 9,
+            reduced: ratio === 1,
+            isChestOpen: true,
+            hasGiftAccounts: true,
+            rsvps: worstCaseRsvps,
+          });
+
+          const actors = sprites.filter((s) => s.layer === "actor");
+          const boxes = actors.map(getBox);
+          for (let i = 1; i < boxes.length; i++) {
+            expect(boxes[i].y2).toBeGreaterThanOrEqual(boxes[i - 1].y2);
+          }
+          for (let i = 0; i < boxes.length; i++) {
+            for (let j = i + 1; j < boxes.length; j++) {
+              expect(
+                overlaps(boxes[i], boxes[j]),
+                `quest map overlap dest=${mapDestination} ratio=${ratio} ${attireStyle}: ${boxes[i].name} vs ${boxes[j].name}`
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    }
+
+    expect(QUEST_MAP_PINS).toEqual({
+      pendopo: [120, 56],
+      wishes: [48, 218],
+      gift: [200, 218],
+    });
   });
 });

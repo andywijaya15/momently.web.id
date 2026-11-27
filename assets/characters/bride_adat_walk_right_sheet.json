@@ -1,0 +1,50 @@
+{
+  "frames": {
+    "bride_adat_walk_right 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 132
+      },
+      "duration": 150
+    },
+    "bride_adat_walk_right 1.aseprite": {
+      "frame": {
+        "x": 56,
+        "y": 0,
+        "w": 56,
+        "h": 132
+      },
+      "duration": 150
+    },
+    "bride_adat_walk_right 2.aseprite": {
+      "frame": {
+        "x": 112,
+        "y": 0,
+        "w": 56,
+        "h": 132
+      },
+      "duration": 150
+    },
+    "bride_adat_walk_right 3.aseprite": {
+      "frame": {
+        "x": 168,
+        "y": 0,
+        "w": 56,
+        "h": 132
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "bride_adat_walk_right_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 224,
+      "h": 132
+    },
+    "scale": "1"
+  }
+}

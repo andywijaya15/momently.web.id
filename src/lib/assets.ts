@@ -105,6 +105,10 @@ export const GUEST_AVATAR_OPTIONS: ReadonlyArray<{
   { key: "guest_page_boy", label: "Page Boy" },
 ];
 
+export function hasAsset(name: string): boolean {
+  return CATALOG_MAP.has(name);
+}
+
 export function getAssetMeta(name: string): {
   png: string;
   sheet: string;

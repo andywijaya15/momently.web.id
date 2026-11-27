@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  QUEST_MAP_LOGICAL_H,
+  QUEST_MAP_LOGICAL_W,
+  QUEST_MAP_PINS,
   RpgDioramaCanvas,
   formatIndonesianDate,
   getChapterDialog,
+  type QuestMapDestination,
 } from "./RpgDioramaCanvas";
 import { GUEST_AVATAR_OPTIONS, getAssetMeta } from "../../lib/assets";
 import { sharedMusicBox } from "../../lib/audio";
@@ -47,6 +51,8 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   compact = false,
 }) => {
   const [chapter, setChapter] = useState<number>(0);
+  const [sceneMode, setSceneMode] = useState<"map" | "venue">("venue");
+  const [wishIndex, setWishIndex] = useState<number>(0);
   const [openDetail, setOpenDetail] = useState<number | null>(null);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
   const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
@@ -145,10 +151,15 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
   const handleOpenInvitation = () => {
     setChapter(1);
+    setSceneMode("map");
     setOpenDetail(null);
     setSelectedPhotoId(null);
     sharedMusicBox.start(inv.music_theme, inv.music_url);
     setBgmOn(true);
+  };
+
+  const handleToggleSceneMode = () => {
+    setSceneMode((prev) => (prev === "map" ? "venue" : "map"));
   };
 
   const handleToggleMusic = () => {
@@ -279,6 +290,127 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] : null;
   const activeDialog = getChapterDialog(liveBundle, chapter || 1, guestName);
   const activeDockMeta = DOCK_ITEMS.find((d) => d.chapter === openDetail);
+
+  const activeSceneMode: "map" | "venue" = chapter > 0 ? sceneMode : "venue";
+  const mapDestination: QuestMapDestination =
+    chapter === 5 ? "wishes" : chapter === 6 ? "gift" : "pendopo";
+
+  const visibleRsvps = localRsvps.filter((r) => !r.is_hidden);
+  const wishRsvps = visibleRsvps.filter((r) => r.message.trim().length > 0);
+  const activeWish =
+    wishRsvps.length > 0 ? wishRsvps[wishIndex % wishRsvps.length] : null;
+  const primaryEvent = bundle.events[0] || null;
+
+  useEffect(() => {
+    setWishIndex(0);
+  }, [wishRsvps.length]);
+
+  useEffect(() => {
+    if (activeSceneMode !== "map" || wishRsvps.length <= 1) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)")?.matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setWishIndex((prev) => (prev + 1) % wishRsvps.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [activeSceneMode, wishRsvps.length]);
+
+  const renderQuestMapOverlay = () => {
+    if (activeSceneMode !== "map") return null;
+    const rawMsg = activeWish ? activeWish.message.trim() : "";
+    const wishSnippet =
+      rawMsg.length > 56 ? `${rawMsg.slice(0, 56).trimEnd()}…` : rawMsg;
+
+    return (
+      <div className="rpg-quest-map-layer" data-destination={mapDestination}>
+        <div className="rpg-quest-map-frame">
+          <div className="rpg-quest-map-banner" aria-hidden="true">
+            Quest Map
+          </div>
+
+          {primaryEvent && (
+            <button
+              type="button"
+              className={`rpg-map-pin rpg-map-pin-primary rpg-map-pin-pendopo ${
+                mapDestination === "pendopo" ? "active" : ""
+              }`}
+              style={{
+                left: `${(QUEST_MAP_PINS.pendopo[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
+                top: `${(QUEST_MAP_PINS.pendopo[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
+              }}
+              onClick={(e) =>
+                compact ? setChapter(2) : handleOpenDetail(2, e.currentTarget)
+              }
+            >
+              <span className="rpg-map-pin-title">{primaryEvent.title}</span>
+              {primaryEvent.venue_name && (
+                <span className="rpg-map-pin-sub">{primaryEvent.venue_name}</span>
+              )}
+            </button>
+          )}
+
+          {activeWish && (
+            <div
+              className="rpg-map-wish-bubble"
+              style={{
+                left: `${((QUEST_MAP_PINS.wishes[0] + 30) / QUEST_MAP_LOGICAL_W) * 100}%`,
+                top: `${((QUEST_MAP_PINS.wishes[1] - 30) / QUEST_MAP_LOGICAL_H) * 100}%`,
+              }}
+            >
+              <p className="rpg-map-wish-quote">“{wishSnippet}”</p>
+              <span className="rpg-map-wish-author">
+                — {activeWish.guest_name}
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`rpg-map-pin rpg-map-pin-wishes ${
+              mapDestination === "wishes" ? "active" : ""
+            }`}
+            style={{
+              left: `${(QUEST_MAP_PINS.wishes[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
+              top: `${(QUEST_MAP_PINS.wishes[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
+            }}
+            onClick={(e) =>
+              compact ? setChapter(5) : handleOpenDetail(5, e.currentTarget)
+            }
+          >
+            <span className="rpg-map-pin-title">Buku Tamu &amp; Doa</span>
+            {visibleRsvps.length > 0 && (
+              <span className="rpg-map-pin-badge">
+                {visibleRsvps.length} ucapan
+              </span>
+            )}
+          </button>
+
+          {bundle.gift_accounts.length > 0 && (
+            <button
+              type="button"
+              className={`rpg-map-pin rpg-map-pin-gift ${
+                mapDestination === "gift" ? "active" : ""
+              }`}
+              style={{
+                left: `${(QUEST_MAP_PINS.gift[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
+                top: `${(QUEST_MAP_PINS.gift[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
+              }}
+              onClick={(e) =>
+                compact ? setChapter(6) : handleOpenDetail(6, e.currentTarget)
+              }
+            >
+              <span className="rpg-map-pin-title">Amplop &amp; Kado</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const renderDetailContent = (detailChapter: number) => {
     if (detailChapter === 1) {
@@ -767,13 +899,18 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             </button>
           </div>
 
-          <div className="rpg-stage-viewport">
+          <div
+            className="rpg-stage-viewport"
+            data-scene={activeSceneMode}
+          >
             <RpgDioramaCanvas
               bundle={liveBundle}
               chapter={chapter}
               isChestOpen={isChestOpen}
               guestName={guestName}
               mode="compact"
+              sceneMode={activeSceneMode}
+              mapDestination={mapDestination}
             />
 
             {chapter === 0 && (
@@ -803,13 +940,30 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             )}
 
             {chapter > 0 && (
-              <button
-                type="button"
-                className="rpg-stage-next-btn"
-                onClick={nextChapter}
-              >
-                Lanjut Babak ▸
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="rpg-stage-scene-btn"
+                  onClick={handleToggleSceneMode}
+                >
+                  <img
+                    src={getAssetMeta("icon_map").png}
+                    alt=""
+                    className="pixel-icon-sm"
+                  />
+                  <span>
+                    {sceneMode === "map" ? "🏛 Pelaminan" : "🗺 Peta Quest"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="rpg-stage-next-btn"
+                  onClick={nextChapter}
+                >
+                  Lanjut Babak ▸
+                </button>
+                {renderQuestMapOverlay()}
+              </>
             )}
           </div>
         </div>
@@ -851,6 +1005,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
       data-venue={inv.venue_bg}
       data-attire={inv.attire_style}
       data-pet={inv.companion_pet}
+      data-scene={activeSceneMode}
     >
       <div className="rpg-public-canvas-layer">
         <RpgDioramaCanvas
@@ -859,6 +1014,8 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           isChestOpen={isChestOpen}
           guestName={guestName}
           mode="public"
+          sceneMode={activeSceneMode}
+          mapDestination={mapDestination}
         />
       </div>
 
@@ -906,6 +1063,20 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             <span className="rpg-hud-guest">👤 {guestName}</span>
             <button
               type="button"
+              className="rpg-hud-scene-btn"
+              onClick={handleToggleSceneMode}
+            >
+              <img
+                src={getAssetMeta("icon_map").png}
+                alt=""
+                className="pixel-icon-sm"
+              />
+              <span>
+                {sceneMode === "map" ? "🏛 Pelaminan" : "🗺 Peta Quest"}
+              </span>
+            </button>
+            <button
+              type="button"
               className="rpg-hud-audio-btn"
               onClick={handleToggleMusic}
               aria-pressed={bgmOn}
@@ -920,6 +1091,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           </div>
         </header>
       )}
+
+      {/* QUEST MAP INTERACTIVE OVERLAY */}
+      {chapter > 0 && renderQuestMapOverlay()}
 
       {/* SIDE MENUS (LEFT: Mempelai/Acara/Kisah | RIGHT: Galeri/RSVP/Amplop) */}
       {chapter > 0 && (

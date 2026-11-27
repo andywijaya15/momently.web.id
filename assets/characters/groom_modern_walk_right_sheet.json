@@ -1,0 +1,50 @@
+{
+  "frames": {
+    "groom_modern_walk_right 0.aseprite": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 128
+      },
+      "duration": 150
+    },
+    "groom_modern_walk_right 1.aseprite": {
+      "frame": {
+        "x": 60,
+        "y": 0,
+        "w": 60,
+        "h": 128
+      },
+      "duration": 150
+    },
+    "groom_modern_walk_right 2.aseprite": {
+      "frame": {
+        "x": 120,
+        "y": 0,
+        "w": 60,
+        "h": 128
+      },
+      "duration": 150
+    },
+    "groom_modern_walk_right 3.aseprite": {
+      "frame": {
+        "x": 180,
+        "y": 0,
+        "w": 60,
+        "h": 128
+      },
+      "duration": 150
+    }
+  },
+  "meta": {
+    "app": "https://www.aseprite.org/",
+    "image": "groom_modern_walk_right_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 240,
+      "h": 128
+    },
+    "scale": "1"
+  }
+}
