@@ -33,7 +33,132 @@ export const QUEST_MAP_PINS: Record<
   gift: [200, 218],
 };
 
+export const QUEST_MAP_BOUNDS = {
+  minX: 28,
+  maxX: 212,
+  minY: 84,
+  maxY: 308,
+} as const;
+
 export type WalkDirection = "walk_down" | "walk_up" | "walk_right" | "walk_left";
+
+export type QuestZoneId = QuestMapDestination | "couple";
+
+export interface QuestMapZone {
+  id: QuestZoneId;
+  chapter: number;
+  label: string;
+  actionLabel: string;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export interface FreeRoamState {
+  x: number;
+  y: number;
+  walkDir: WalkDirection;
+  moving: boolean;
+}
+
+export function getActiveQuestZones(bundle: InvitationBundle): QuestMapZone[] {
+  const zones: QuestMapZone[] = [];
+  if (bundle.events.length > 0) {
+    zones.push({
+      id: "pendopo",
+      chapter: 2,
+      label: "AREA: PENDOPO AKAD",
+      actionLabel: "Lihat Jadwal & Lokasi",
+      x: 120,
+      y: 94,
+      radius: 34,
+    });
+  }
+  zones.push({
+    id: "couple",
+    chapter: 1,
+    label: "AREA: JEMBATAN BUNGA",
+    actionLabel: "Profil Mempelai",
+    x: 136,
+    y: 152,
+    radius: 28,
+  });
+  zones.push({
+    id: "wishes",
+    chapter: 5,
+    label: "AREA: TAMAN DOA & RSVP",
+    actionLabel: "Konfirmasi Hadir (RSVP)",
+    x: 78,
+    y: 222,
+    radius: 42,
+  });
+  if (bundle.gift_accounts.length > 0) {
+    zones.push({
+      id: "gift",
+      chapter: 6,
+      label: "AREA: PETI TANDA KASIH",
+      actionLabel: "Buka Amplop Digital",
+      x: 168,
+      y: 216,
+      radius: 40,
+    });
+  }
+  return zones;
+}
+
+export function stepFreeRoamPosition(
+  current: { x: number; y: number; walkDir?: WalkDirection },
+  input: { dx: number; dy: number },
+  stepSize = 1.6
+): FreeRoamState {
+  if (input.dx === 0 && input.dy === 0) {
+    return {
+      x: current.x,
+      y: current.y,
+      walkDir: current.walkDir ?? "walk_down",
+      moving: false,
+    };
+  }
+  const len = Math.hypot(input.dx, input.dy);
+  const ux = input.dx / len;
+  const uy = input.dy / len;
+  let nx = Math.max(QUEST_MAP_BOUNDS.minX, Math.min(QUEST_MAP_BOUNDS.maxX, current.x + ux * stepSize));
+  let ny = Math.max(QUEST_MAP_BOUNDS.minY, Math.min(QUEST_MAP_BOUNDS.maxY, current.y + uy * stepSize));
+
+  // Keep character out of river water (y 140..176) outside the floral footbridge (x 112..166)
+  if (ny > 140 && ny < 176 && (nx < 112 || nx > 166)) {
+    if (current.y >= 176) {
+      ny = 176;
+    } else if (current.y <= 140) {
+      ny = 140;
+    } else if (current.x >= 112 && current.x <= 166) {
+      nx = Math.max(112, Math.min(166, nx));
+    }
+  }
+
+  return {
+    x: Math.round(nx * 100) / 100,
+    y: Math.round(ny * 100) / 100,
+    walkDir: pickWalkDirection(input.dx, input.dy),
+    moving: true,
+  };
+}
+
+export function findNearestQuestZone(
+  pos: { x: number; y: number },
+  zones: ReadonlyArray<QuestMapZone>
+): QuestMapZone | null {
+  let best: QuestMapZone | null = null;
+  let bestDist = Infinity;
+  for (const z of zones) {
+    const dist = Math.hypot(pos.x - z.x, pos.y - z.y);
+    if (dist <= z.radius && dist < bestDist) {
+      best = z;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
 
 export function pickWalkDirection(dx: number, dy: number): WalkDirection {
   if (Math.abs(dx) > Math.abs(dy)) {
@@ -66,6 +191,10 @@ export interface RpgDioramaCanvasProps {
   mode?: "public" | "compact";
   sceneMode?: "map" | "venue";
   mapDestination?: QuestMapDestination;
+  manualPos?: FreeRoamState | null;
+  dpadVector?: { dx: number; dy: number };
+  onManualPosChange?: (pos: FreeRoamState) => void;
+  onProximityZoneChange?: (zone: QuestMapZone | null) => void;
 }
 
 export function formatIndonesianDate(raw: string): string {
@@ -577,6 +706,7 @@ export interface BuildQuestMapSceneSpritesParams {
   mapDestination: QuestMapDestination;
   waypoints?: ReadonlyArray<readonly [number, number]>;
   walkDistance: number;
+  manualPos?: FreeRoamState | null;
   tick: number;
   reduced: boolean;
   isChestOpen: boolean;
@@ -594,6 +724,7 @@ export function buildQuestMapSceneSprites(
     mapDestination,
     waypoints,
     walkDistance,
+    manualPos,
     tick,
     reduced,
     isChestOpen,
@@ -637,15 +768,26 @@ export function buildQuestMapSceneSprites(
     }
   }
 
-  const route = waypoints ?? getQuestMapRoute(mapDestination);
-  const sample = reduced
-    ? samplePolylineAtDistance(route, Number.POSITIVE_INFINITY)
-    : samplePolylineAtDistance(route, walkDistance);
+  let sampleX: number;
+  let sampleY: number;
+  let isWalking: boolean;
+  let walkDir: WalkDirection;
 
-  const isWalking = !reduced && !sample.arrived;
-  const walkDir: WalkDirection = isWalking
-    ? pickWalkDirection(sample.dx, sample.dy)
-    : "walk_down";
+  if (manualPos) {
+    sampleX = manualPos.x;
+    sampleY = manualPos.y;
+    isWalking = manualPos.moving && !reduced;
+    walkDir = isWalking ? manualPos.walkDir : "walk_down";
+  } else {
+    const route = waypoints ?? getQuestMapRoute(mapDestination);
+    const sample = reduced
+      ? samplePolylineAtDistance(route, Number.POSITIVE_INFINITY)
+      : samplePolylineAtDistance(route, walkDistance);
+    sampleX = sample.x;
+    sampleY = sample.y;
+    isWalking = !reduced && !sample.arrived;
+    walkDir = isWalking ? pickWalkDirection(sample.dx, sample.dy) : "walk_down";
+  }
   const coupleFrame = isWalking ? Math.floor(tick / 9) % 4 : 0;
   const petFrame = reduced ? 0 : Math.floor(tick / 14) % 2;
 
@@ -654,19 +796,19 @@ export function buildQuestMapSceneSprites(
 
   const groomActor = placeActorByFeet(
     groomResolved.name,
-    sample.x - 10,
-    sample.y,
+    sampleX - 10,
+    sampleY,
     { frame: coupleFrame, flip: groomResolved.flip }
   );
   const brideActor = placeActorByFeet(
     brideResolved.name,
-    sample.x + 10,
-    sample.y,
+    sampleX + 10,
+    sampleY,
     { frame: coupleFrame, flip: brideResolved.flip }
   );
 
-  const petFootX = sample.y > 294 ? sample.x + 32 : sample.x;
-  const petFootY = sample.y > 294 ? sample.y : sample.y + 25;
+  const petFootX = sampleY > 294 ? sampleX + 32 : sampleX;
+  const petFootY = sampleY > 294 ? sampleY : sampleY + 25;
   const petActor = placeActorByFeet(
     companionPet || "pet_bunny_ringbearer",
     petFootX,
@@ -680,7 +822,7 @@ export function buildQuestMapSceneSprites(
   const heartW = heartMeta.width / heartMeta.scale;
   overlays.push({
     name: "emote_heart",
-    x: sample.x - heartW / 2,
+    x: sampleX - heartW / 2,
     y: Math.min(groomActor.y, brideActor.y) - 19 + (reduced ? 0 : Math.sin(tick / 10) * 1.5),
     layer: "overlay",
   });
@@ -702,9 +844,23 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   mode = "compact",
   sceneMode = "venue",
   mapDestination = "pendopo",
+  manualPos = null,
+  dpadVector = { dx: 0, dy: 0 },
+  onManualPosChange,
+  onProximityZoneChange,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const redrawRef = useRef<(() => void) | null>(null);
+  const manualPosRef = useRef<FreeRoamState | null>(manualPos);
+  const dpadVectorRef = useRef<{ dx: number; dy: number }>(dpadVector);
+  const onManualPosChangeRef = useRef(onManualPosChange);
+  const onProximityZoneChangeRef = useRef(onProximityZoneChange);
+  manualPosRef.current = manualPos;
+  dpadVectorRef.current = dpadVector;
+  onManualPosChangeRef.current = onManualPosChange;
+  onProximityZoneChangeRef.current = onProximityZoneChange;
+
   const sizeRef = useRef<{ cssW: number; cssH: number; dpr: number }>({
     cssW: 960,
     cssH: 800,
@@ -716,6 +872,8 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
     cameraXRatio: 0.66,
     wasInMap: false,
     lastMapDest: "pendopo" as QuestMapDestination,
+    lastZoneId: null as QuestZoneId | null,
+    lastManualFoot: null as { x: number; y: number } | null,
     mapRoute: QUEST_MAP_WAYPOINTS as ReadonlyArray<readonly [number, number]>,
     mapDist: 0,
     petals: Array.from({ length: 16 }, (_, i) => ({
@@ -1118,18 +1276,50 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           state.lastMapDest = mapDestination;
           state.mapRoute = getQuestMapRoute(mapDestination);
           state.mapDist = 0;
-        } else if (state.lastMapDest !== mapDestination) {
-          const cur = samplePolylineAtDistance(state.mapRoute, state.mapDist);
+          state.lastManualFoot = null;
+        } else if (manualPosRef.current) {
+          state.lastManualFoot = {
+            x: manualPosRef.current.x,
+            y: manualPosRef.current.y,
+          };
+        } else if (state.lastManualFoot || state.lastMapDest !== mapDestination) {
+          const origin =
+            state.lastManualFoot ??
+            samplePolylineAtDistance(state.mapRoute, state.mapDist);
+          state.lastManualFoot = null;
           state.lastMapDest = mapDestination;
-          state.mapRoute = buildQuestMapReroute(cur.x, cur.y, mapDestination);
+          state.mapRoute = buildQuestMapReroute(origin.x, origin.y, mapDestination);
           state.mapDist = 0;
         }
 
-        if (!reduced) {
+        const vec = dpadVectorRef.current;
+        if (!reduced && (vec.dx !== 0 || vec.dy !== 0)) {
+          const curAuto = samplePolylineAtDistance(state.mapRoute, state.mapDist);
+          const base = manualPosRef.current ?? {
+            x: curAuto.x,
+            y: curAuto.y,
+            walkDir: pickWalkDirection(vec.dx, vec.dy),
+            moving: true,
+          };
+          const nextManual = stepFreeRoamPosition(base, vec, 1.45);
+          manualPosRef.current = nextManual;
+          onManualPosChangeRef.current?.(nextManual);
+        } else if (!manualPosRef.current && !reduced) {
           const cur = samplePolylineAtDistance(state.mapRoute, state.mapDist);
           if (!cur.arrived) {
             state.mapDist = Math.min(cur.totalLength, state.mapDist + 0.85);
           }
+        }
+
+        const activeZones = getActiveQuestZones(bundle);
+        const curFoot = manualPosRef.current
+          ? { x: manualPosRef.current.x, y: manualPosRef.current.y }
+          : samplePolylineAtDistance(state.mapRoute, reduced ? Number.POSITIVE_INFINITY : state.mapDist);
+        const nearestZone = findNearestQuestZone(curFoot, activeZones);
+        const nextZoneId = nearestZone?.id ?? null;
+        if (nextZoneId !== state.lastZoneId) {
+          state.lastZoneId = nextZoneId;
+          onProximityZoneChangeRef.current?.(nearestZone);
         }
 
         const mapSprites = buildQuestMapSceneSprites({
@@ -1138,6 +1328,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           mapDestination,
           waypoints: state.mapRoute,
           walkDistance: state.mapDist,
+          manualPos: manualPosRef.current,
           tick,
           reduced,
           isChestOpen,
@@ -1483,14 +1674,22 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       ro.observe(canvas);
     }
 
+    redrawRef.current = scheduleSingleDraw;
     runLoop();
 
     return () => {
       disposed = true;
+      redrawRef.current = null;
       if (animId) cancelAnimationFrame(animId);
       ro?.disconnect();
     };
   }, [bundle, chapter, isChestOpen, guestName, mode, sceneMode, mapDestination]);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      redrawRef.current?.();
+    }
+  }, [manualPos]);
 
   return (
     <canvas

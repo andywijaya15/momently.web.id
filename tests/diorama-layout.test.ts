@@ -1,17 +1,22 @@
 import { describe, it, expect } from "vitest";
 import {
+  QUEST_MAP_BOUNDS,
   QUEST_MAP_PINS,
   QUEST_MAP_WAYPOINTS,
   buildChapterSceneSprites,
   buildQuestMapSceneSprites,
+  findNearestQuestZone,
+  getActiveQuestZones,
   getChapterCoupleTargetY,
   getQuestMapRoute,
   pickWalkDirection,
   resolveCoupleSprite,
   samplePolylineAtDistance,
+  stepFreeRoamPosition,
   type QuestMapDestination,
   type SceneSprite,
 } from "../src/components/rpg/RpgDioramaCanvas";
+import { DEMO_BUNDLE } from "../src/db/seed";
 import { getAssetMeta, hasAsset } from "../src/lib/assets";
 import type { VenueBgKey } from "../src/types";
 
@@ -365,6 +370,60 @@ describe("RpgDioramaCanvas scene layout & Y-sorting", () => {
       pendopo: [120, 56],
       wishes: [48, 218],
       gift: [200, 218],
+    });
+  });
+
+  describe("Quest Map free-roam movement, river obstacle & proximity zones", () => {
+    it("clamps free-roam movement to map bounds, blocks river crossing outside the floral bridge, and detects nearest active zone", () => {
+      // 1. Normal step right
+      const stepRight = stepFreeRoamPosition({ x: 120, y: 260 }, { dx: 1, dy: 0 }, 12);
+      expect(stepRight).toEqual({ x: 132, y: 260, walkDir: "walk_right", moving: true });
+
+      // 2. Clamps at QUEST_MAP_BOUNDS
+      const clampedLeft = stepFreeRoamPosition({ x: 30, y: 260 }, { dx: -1, dy: 0 }, 20);
+      expect(clampedLeft.x).toBe(QUEST_MAP_BOUNDS.minX);
+
+      // 3. Blocks stepping into river stream (y=158) outside bridge (x=60), but allows on bridge (x=140)
+      const blockedRiver = stepFreeRoamPosition({ x: 60, y: 180 }, { dx: 0, dy: -1 }, 22);
+      expect(blockedRiver.y).toBeGreaterThanOrEqual(176);
+      const bridgeCross = stepFreeRoamPosition({ x: 140, y: 180 }, { dx: 0, dy: -1 }, 22);
+      expect(bridgeCross.y).toBe(158);
+
+      // 4. Active zones respect empty events / empty gift_accounts
+      const fullZones = getActiveQuestZones(DEMO_BUNDLE);
+      expect(fullZones.map((z) => z.id)).toEqual(["pendopo", "couple", "wishes", "gift"]);
+
+      const minimalZones = getActiveQuestZones({
+        ...DEMO_BUNDLE,
+        events: [],
+        gift_accounts: [],
+      });
+      expect(minimalZones.map((z) => z.id)).toEqual(["couple", "wishes"]);
+
+      // 5. Proximity detection finds pendopo near (120, 91) and null when far away
+      expect(findNearestQuestZone({ x: 120, y: 92 }, fullZones)?.id).toBe("pendopo");
+      expect(findNearestQuestZone({ x: 48, y: 218 }, fullZones)?.id).toBe("wishes");
+      expect(findNearestQuestZone({ x: 120, y: 304 }, fullZones)).toBeNull();
+    });
+
+    it("renders couple at manualPos when provided to buildQuestMapSceneSprites", () => {
+      const sprites = buildQuestMapSceneSprites({
+        attireStyle: "modern",
+        companionPet: "pet_bunny_ringbearer",
+        mapDestination: "pendopo",
+        walkDistance: 0,
+        manualPos: { x: 140, y: 165, walkDir: "walk_left", moving: true },
+        tick: 9,
+        reduced: false,
+        isChestOpen: false,
+        hasGiftAccounts: true,
+        rsvps: [],
+      });
+      const groom = sprites.find((s) => s.name === "groom_modern_walk_right")!;
+      const bride = sprites.find((s) => s.name === "bride_modern_walk_right")!;
+      expect(groom.flip).toBe(true);
+      expect(bride.flip).toBe(true);
+      expect(groom.frame).toBe(1);
     });
   });
 });
