@@ -879,9 +879,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           status: saved.invitation.status,
           slug: saved.invitation.slug,
         });
-        setDraftShippingAddress(
-          saved.gift_accounts[0]?.shipping_address ?? ""
-        );
+        if (saved.gift_accounts.length > 0) {
+          setDraftShippingAddress(
+            saved.gift_accounts[0]?.shipping_address ?? ""
+          );
+        }
         syncTrackingFromSaved(saved);
 
         const message =
@@ -1891,6 +1893,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       }
                       className="form-input"
                     />
+                    {bundle.gift_accounts.length === 0 && (
+                      <p className="dashboard-field-hint">
+                        Tambahkan minimal 1 rekening agar alamat kirim kado ikut tersimpan dan tampil di menu Amplop.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

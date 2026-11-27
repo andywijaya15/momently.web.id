@@ -250,6 +250,77 @@ describe("Hono API & Review Focus security checks", () => {
     expect(created.gift_accounts).toEqual([]);
   });
 
+  it("preserves intentionally blank strings on POST /api/invitations and uses defaults only when fields are omitted", async () => {
+    const reg = await app.request("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "blankall@test.id", password: "password123", name: "Blank All" }),
+    });
+    const cookie = reg.headers.get("set-cookie")!;
+
+    const blankRes = await app.request("/api/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        slug: "blank-fields",
+        groom_name: "",
+        groom_nickname: "",
+        bride_name: "",
+        bride_nickname: "",
+        opening_quote: "",
+        dress_code: "",
+        wedding_date: "2026-12-20",
+        events: [
+          {
+            title: "",
+            event_date: "2026-12-20",
+            start_time: "",
+            end_time: "",
+            venue_name: "",
+            address: "",
+          },
+        ],
+      }),
+    });
+    expect(blankRes.status).toBe(201);
+    const blankBundle = await blankRes.json();
+    expect(blankBundle.invitation.groom_name).toBe("");
+    expect(blankBundle.invitation.groom_nickname).toBe("");
+    expect(blankBundle.invitation.bride_name).toBe("");
+    expect(blankBundle.invitation.bride_nickname).toBe("");
+    expect(blankBundle.invitation.opening_quote).toBe("");
+    expect(blankBundle.invitation.dress_code).toBe("");
+    expect(blankBundle.events).toHaveLength(1);
+    expect(blankBundle.events[0].title).toBe("");
+    expect(blankBundle.events[0].start_time).toBe("");
+    expect(blankBundle.events[0].end_time).toBe("");
+    expect(blankBundle.events[0].venue_name).toBe("");
+
+    const defaultRes = await app.request("/api/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({
+        slug: "omitted-fields",
+        events: [{}],
+      }),
+    });
+    expect(defaultRes.status).toBe(201);
+    const defaultBundle = await defaultRes.json();
+    expect(defaultBundle.invitation.groom_name).toBe("Mempelai Pria");
+    expect(defaultBundle.invitation.groom_nickname).toBe("Pria");
+    expect(defaultBundle.invitation.bride_name).toBe("Mempelai Wanita");
+    expect(defaultBundle.invitation.bride_nickname).toBe("Wanita");
+    expect(defaultBundle.invitation.opening_quote).toBe(
+      "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Anda hadir di hari bahagia kami."
+    );
+    expect(defaultBundle.invitation.dress_code).toBe("Batik / Formal");
+    expect(defaultBundle.events).toHaveLength(1);
+    expect(defaultBundle.events[0].title).toBe("Acara");
+    expect(defaultBundle.events[0].start_time).toBe("09:00 WIB");
+    expect(defaultBundle.events[0].end_time).toBe("11:00 WIB");
+    expect(defaultBundle.events[0].venue_name).toBe("Lokasi Acara");
+  });
+
   it("enforces rate limiting (429) on public RSVP endpoint", async () => {
     let lastStatus = 201;
     for (let i = 0; i < 8; i++) {

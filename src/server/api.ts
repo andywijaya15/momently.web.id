@@ -62,11 +62,11 @@ async function saveInvitationChildren(
         args: [
           crypto.randomUUID(),
           invitationId,
-          stripHtmlTags(e.title || "Acara", 100),
+          stripHtmlTags(e.title !== undefined ? e.title : "Acara", 100),
           stripHtmlTags(e.event_date || e.date || defaultDate, 40),
-          stripHtmlTags(e.start_time || "09:00 WIB", 40),
+          stripHtmlTags(e.start_time !== undefined ? e.start_time : "09:00 WIB", 40),
           stripHtmlTags(e.end_time !== undefined ? e.end_time : "11:00 WIB", 40),
-          stripHtmlTags(e.venue_name || "Lokasi Acara", 140),
+          stripHtmlTags(e.venue_name !== undefined ? e.venue_name : "Lokasi Acara", 140),
           stripHtmlTags(e.address || e.venue_address || "", 240),
           sanitizeSafeUrl(e.map_url, 300),
           i,
@@ -349,23 +349,39 @@ export function createApiApp(db: Client): Hono {
         presets.companion_pet,
         presets.music_theme,
         musicUrl || null,
-        stripHtmlTags(body.groom_name || "Mempelai Pria", 120),
-        stripHtmlTags(body.groom_nickname || "Pria", 60),
+        stripHtmlTags(
+          body.groom_name !== undefined ? body.groom_name : "Mempelai Pria",
+          120
+        ),
+        stripHtmlTags(
+          body.groom_nickname !== undefined ? body.groom_nickname : "Pria",
+          60
+        ),
         stripHtmlTags(body.groom_parents || "", 200),
         stripHtmlTags(body.groom_instagram || "", 80),
         groomPhoto || null,
-        stripHtmlTags(body.bride_name || "Mempelai Wanita", 120),
-        stripHtmlTags(body.bride_nickname || "Wanita", 60),
+        stripHtmlTags(
+          body.bride_name !== undefined ? body.bride_name : "Mempelai Wanita",
+          120
+        ),
+        stripHtmlTags(
+          body.bride_nickname !== undefined ? body.bride_nickname : "Wanita",
+          60
+        ),
         stripHtmlTags(body.bride_parents || "", 200),
         stripHtmlTags(body.bride_instagram || "", 80),
         bridePhoto || null,
         weddingDate,
         stripHtmlTags(
-          body.opening_quote ||
-            "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Anda hadir di hari bahagia kami.",
+          body.opening_quote !== undefined
+            ? body.opening_quote
+            : "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Anda hadir di hari bahagia kami.",
           500
         ),
-        stripHtmlTags(body.dress_code || "Batik / Formal", 160),
+        stripHtmlTags(
+          body.dress_code !== undefined ? body.dress_code : "Batik / Formal",
+          160
+        ),
         livestreamUrl,
         body.shuttle_info ? stripHtmlTags(body.shuttle_info, 240) : null,
         body.wheelchair_accessible === 0 ? 0 : 1,

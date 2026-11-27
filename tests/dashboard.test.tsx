@@ -1205,4 +1205,100 @@ describe("DashboardPage", () => {
     expect(savedGifts).toHaveLength(1);
     expect(savedGifts[0].shipping_address).toBeNull();
   });
+
+  it("shows shipping address hint when gift_accounts is empty, preserves draftShippingAddress across save, and includes it once a gift account is added", async () => {
+    const user = makeUser();
+    const savedEmptyGifts: InvitationBundle = {
+      ...makeServerBundle({
+        id: "inv-draft-ship",
+        slug: "lidia-andy",
+        status: "draft",
+      }),
+      gift_accounts: [],
+    };
+    const savedWithGift: InvitationBundle = {
+      ...savedEmptyGifts,
+      gift_accounts: [
+        {
+          id: "gift-saved-1",
+          invitation_id: "inv-draft-ship",
+          bank_name: "Bank",
+          account_number: "",
+          account_holder: "",
+          qris_url: null,
+          shipping_address: "Jl. Melati No. 7, Bandung",
+          sort_order: 0,
+        },
+      ],
+    };
+    let putPayload: Record<string, unknown> | null = null;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method || "GET";
+        if (url === "/api/auth/me") return jsonResponse({ user });
+        if (url === "/api/invitations" && method === "GET") {
+          return jsonResponse({ invitations: [] });
+        }
+        if (url === "/api/invitations" && method === "POST") {
+          return jsonResponse(savedEmptyGifts, 201);
+        }
+        if (url === "/api/invitations/inv-draft-ship" && method === "PUT") {
+          putPayload = JSON.parse(String(init?.body || "{}"));
+          return jsonResponse(savedWithGift, 200);
+        }
+        return jsonResponse({}, 404);
+      })
+    );
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Simpan draf" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Kisah & kado" }));
+    const hintText =
+      "Tambahkan minimal 1 rekening agar alamat kirim kado ikut tersimpan dan tampil di menu Amplop.";
+    expect(screen.getByText(hintText)).toBeTruthy();
+
+    const shippingInput = screen.getByLabelText(
+      /Alamat kirim kado fisik/i
+    ) as HTMLInputElement;
+    fireEvent.change(shippingInput, {
+      target: { value: "Jl. Melati No. 7, Bandung" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Tema" }));
+    fireEvent.change(screen.getByLabelText("Alamat undangan"), {
+      target: { value: "lidia-andy" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Kisah & kado" }));
+    const shippingAfterSave = screen.getByLabelText(
+      /Alamat kirim kado fisik/i
+    ) as HTMLInputElement;
+    expect(shippingAfterSave.value).toBe("Jl. Melati No. 7, Bandung");
+    expect(screen.getByText(hintText)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ Tambah rekening/i }));
+    expect(screen.queryByText(hintText)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    expect(putPayload).not.toBeNull();
+    const sentGifts = putPayload!.gift_accounts as Array<Record<string, unknown>>;
+    expect(sentGifts).toHaveLength(1);
+    expect(sentGifts[0].shipping_address).toBe("Jl. Melati No. 7, Bandung");
+  });
 });
