@@ -338,7 +338,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   });
   const animStateRef = useRef({
     tick: 0,
-    coupleY: 110,
+    coupleY: getChapterCoupleTargetY(0),
     cameraXRatio: 0.66,
     petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 37) % 240,
@@ -668,21 +668,6 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
             tRight++;
           }
         }
-
-        // Ballroom curated aisle carpet & wing lanterns/planters
-        if (inv.venue_bg === "venue_art_deco_ballroom") {
-          for (let cy = 112; cy < maxLogicalY; cy += 16) {
-            spr("tile_carpet_red", 112, cy);
-          }
-          spr("brass_floor_lantern", 12, 108);
-          spr("brass_floor_lantern", 216, 108);
-          spr("orchid_planter", 24, 124);
-          spr("orchid_planter", 180, 124);
-          if (minLogicalX < -24) {
-            spr("brass_floor_lantern", -32, 118);
-            spr("brass_floor_lantern", 260, 118);
-          }
-        }
       }
 
       if (!reduced) {
@@ -693,18 +678,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       // Chapter-Specific Characters & Courtyard Props
       const walkFrame = reduced ? 0 : Math.floor(tick / 9);
       const petFrame = reduced ? 0 : Math.floor(tick / 14);
-      const targetY =
-        chapter === 0
-          ? 110
-          : chapter === 1
-          ? 92
-          : chapter === 2
-          ? 94
-          : chapter === 3
-          ? 96
-          : chapter === 4
-          ? 98
-          : 98;
+      const targetY = getChapterCoupleTargetY(chapter);
       if (reduced) {
         state.coupleY = targetY;
       } else {
@@ -716,75 +690,29 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
       const walkDir = isMoving && targetY - state.coupleY < 0 ? "walk_up" : "walk_down";
       const cFrame = isMoving ? walkFrame : 0;
 
-      if (chapter === 0 || chapter === 1) {
-        spr("guest_grandma_kebaya", 72, 74);
-        spr("guest_grandpa_peci", 152, 72);
-        spr("rose_pillar", 62, 98);
-        spr("rose_pillar", 166, 98);
-        spr("crew_emcee", 40, 96);
-        spr("crew_usher", 182, 108);
-      } else if (chapter === 2) {
-        spr("wooden_aisle_bench", 38, 86);
-        spr("wooden_aisle_bench", 158, 86);
-        spr("seating_chart_easel", 42, 114);
-        spr("crew_coordinator_hijab", 58, 110);
-        spr(
-          inv.music_theme === "gamelan" ? "gamelan_gong" : "vintage_gramophone",
-          160,
-          106
-        );
-        spr(
-          inv.music_theme === "gamelan" ? "musician_angklung" : "musician_violin",
-          182,
-          110
-        );
-      } else if (chapter === 3) {
-        spr("rattan_lounge_chair", 42, 98);
-        spr("vintage_gramophone", 64, 112);
-        spr("orchid_planter", 168, 114);
-        spr("crew_singer_kebaya", 166, 94);
-      } else if (chapter === 4) {
-        spr("cake_3tier", 44, 92);
-        spr("crew_chef", 30, 106);
-        spr("crew_photographer", 74, 104);
-        spr("crew_videographer", 150, 104);
-        spr("tea_cart", 172, 114);
-        spr("crew_barista", 188, 98);
-      } else if (chapter === 5 || chapter === 6) {
-        spr("guestbook_desk", 34, 104);
-        spr("crew_usher", 42, 84);
-        spr("angpao_box", 156, 116);
-        spr(isChestOpen ? "gift_chest_open" : "gift_chest_closed", 178, 112);
-        if (isChestOpen) {
-          spr("fx_sparkle", 184, 100);
-          spr("fx_confetti", 174, 96);
-        }
-        const rsvpList = bundle.rsvps.slice(0, 6);
-        const slots = [
-          [60, 116],
-          [80, 122],
-          [140, 122],
-          [66, 94],
-          [148, 94],
-          [160, 116],
-        ];
-        rsvpList.forEach((r, idx) => {
-          const [gx, gy] = slots[idx % slots.length];
-          spr(r.avatar_key || "guest_man_batik", gx, gy);
-          const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
-          spr(idx % 2 === 0 ? "emote_heart" : "emote_smile", gx + 2, gy - 14 + bob);
-        });
-      }
+      const sceneSprites = buildChapterSceneSprites({
+        mode,
+        venueBg: inv.venue_bg,
+        attireStyle: style,
+        companionPet: inv.companion_pet || "pet_bunny_ringbearer",
+        musicTheme: inv.music_theme,
+        chapter,
+        coupleY,
+        walkDir,
+        coupleFrame: cFrame,
+        petFrame,
+        isChestOpen,
+        rsvps: bundle.rsvps,
+        minLogicalX,
+        maxLogicalX,
+        maxLogicalY,
+        tick,
+        reduced,
+      });
 
-      // Groom, Bride & Companion Pet centered at x=101..137
-      spr(`groom_${style}_${walkDir}`, 101, coupleY, cFrame);
-      spr(`bride_${style}_${walkDir}`, 121, coupleY, cFrame);
-      spr(inv.companion_pet || "pet_bunny_ringbearer", 111, coupleY + 26, petFrame);
-      spr(
-        "emote_heart",
-        113,
-        coupleY - 14 + (reduced ? 0 : Math.sin(tick / 10) * 1.5)
-      );
+      for (const item of sceneSprites) {
+        spr(item.name, item.x, item.y, item.frame ?? 0, item.flip ?? false);
+      }
 
       // Falling Rose Petals & Sparkles across active world height
       const petalLimitY = mode === "public" ? Math.max(180, maxLogicalY) : 152;
