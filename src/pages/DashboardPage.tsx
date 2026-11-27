@@ -633,8 +633,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const groomNick = inv.groom_nickname.trim();
   const brideNick = inv.bride_nickname.trim();
   const coupleTitle =
-    groomNick || brideNick
-      ? `${groomNick || "Mempelai Pria"} & ${brideNick || "Mempelai Wanita"}`
+    brideNick || groomNick
+      ? `${brideNick || "Mempelai Wanita"} & ${groomNick || "Mempelai Pria"}`
       : "Undangan saya";
 
   const isPublished = Boolean(user && savedMeta?.status === "published");
@@ -1458,7 +1458,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                             </div>
                             <a
                               href={`https://wa.me/?text=${encodeURIComponent(
-                                `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${inv.groom_nickname} & ${inv.bride_nickname}: ${shareLink}`
+                                `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${inv.bride_nickname} & ${inv.groom_nickname}: ${shareLink}`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"

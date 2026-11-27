@@ -29,6 +29,7 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     );
 
     expect(screen.getAllByText(/Budi & Keluarga/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Nadya & Raka" })).toBeTruthy();
     expect(screen.getByText("Undangan pernikahan")).toBeTruthy();
     expect(screen.getByText("20 Desember 2026")).toBeTruthy();
     expect(screen.queryByText(/WEDDING INVITATION QUEST/i)).toBeNull();
@@ -63,6 +64,11 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
       fireEvent.click(btn);
       expect(dialog.open).toBe(true);
       expect(within(dialog).getAllByText(expectedText).length).toBeGreaterThan(0);
+      if (btnName === "Mempelai") {
+        const headings = within(dialog).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+        expect(headings).toEqual(["Nadya Kusuma, S.Ds.", "Raka Pratama, S.T."]);
+      }
+
       if (btnName === "Acara") {
         // Public dialog avoids redundant BABAK / Rangkaian Acara headings
         expect(within(dialog).queryByText(/BABAK II/i)).toBeNull();

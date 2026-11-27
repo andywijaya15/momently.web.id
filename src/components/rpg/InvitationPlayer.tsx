@@ -269,21 +269,6 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             <div className="rpg-person-card">
               <img
                 src={
-                  inv.groom_photo_url ||
-                  getAssetMeta(`groom_${inv.attire_style}_walk_down`).png
-                }
-                alt={inv.groom_name}
-                className="rpg-person-sprite"
-              />
-              <h3>{inv.groom_name}</h3>
-              <p>{inv.groom_parents}</p>
-              {inv.groom_instagram && (
-                <span className="rpg-ig-badge">{inv.groom_instagram}</span>
-              )}
-            </div>
-            <div className="rpg-person-card">
-              <img
-                src={
                   inv.bride_photo_url ||
                   getAssetMeta(`bride_${inv.attire_style}_walk_down`).png
                 }
@@ -294,6 +279,21 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               <p>{inv.bride_parents}</p>
               {inv.bride_instagram && (
                 <span className="rpg-ig-badge">{inv.bride_instagram}</span>
+              )}
+            </div>
+            <div className="rpg-person-card">
+              <img
+                src={
+                  inv.groom_photo_url ||
+                  getAssetMeta(`groom_${inv.attire_style}_walk_down`).png
+                }
+                alt={inv.groom_name}
+                className="rpg-person-sprite"
+              />
+              <h3>{inv.groom_name}</h3>
+              <p>{inv.groom_parents}</p>
+              {inv.groom_instagram && (
+                <span className="rpg-ig-badge">{inv.groom_instagram}</span>
               )}
             </div>
           </div>
@@ -724,7 +724,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 className="pixel-icon-sm"
               />
               <span>
-                {inv.groom_nickname} &amp; {inv.bride_nickname}
+                {inv.bride_nickname} &amp; {inv.groom_nickname}
               </span>
             </div>
             <div className="rpg-hud-guest">👤 {guestName}</div>
@@ -756,7 +756,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 <div className="rpg-cover-center">
                   <p className="rpg-cover-sub">Undangan pernikahan</p>
                   <h2 className="rpg-cover-title">
-                    {inv.groom_nickname} &amp; {inv.bride_nickname}
+                    {inv.bride_nickname} &amp; {inv.groom_nickname}
                   </h2>
                   <p className="rpg-cover-date">
                     {formatIndonesianDate(inv.wedding_date)}
@@ -842,7 +842,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           <div className="rpg-cover-card">
             <p className="rpg-cover-sub">Undangan pernikahan</p>
             <h1 className="rpg-cover-title">
-              {inv.groom_nickname} &amp; {inv.bride_nickname}
+              {inv.bride_nickname} &amp; {inv.groom_nickname}
             </h1>
             <p className="rpg-cover-date">
               {formatIndonesianDate(inv.wedding_date)}
@@ -872,7 +872,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               className="pixel-icon-sm"
             />
             <span>
-              {inv.groom_nickname} &amp; {inv.bride_nickname}
+              {inv.bride_nickname} &amp; {inv.groom_nickname}
             </span>
           </div>
           <div className="rpg-public-hud-right">

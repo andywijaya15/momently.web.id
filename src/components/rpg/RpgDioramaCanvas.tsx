@@ -32,12 +32,12 @@ export const CHAPTER_DIALOGS: Record<
   0: {
     speaker: "PENERIMA TAMU",
     text: (b, g) =>
-      `Selamat datang ${g}! Ketuk Buka Undangan untuk memasuki dunia pernikahan ${b.invitation.groom_nickname} & ${b.invitation.bride_nickname}.`,
+      `Selamat datang ${g}! Ketuk Buka Undangan untuk memasuki dunia pernikahan ${b.invitation.bride_nickname} & ${b.invitation.groom_nickname}.`,
   },
   1: {
     speaker: "MC ACARA",
     text: (b) =>
-      `Hadirin sekalian, mari sambut kedua mempelai: ${b.invitation.groom_nickname} & ${b.invitation.bride_nickname} di pelaminan!`,
+      `Hadirin sekalian, mari sambut kedua mempelai: ${b.invitation.bride_nickname} & ${b.invitation.groom_nickname} di pelaminan!`,
   },
   2: {
     speaker: "KOORDINATOR ACARA",

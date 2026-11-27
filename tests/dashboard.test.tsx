@@ -207,7 +207,7 @@ describe("DashboardPage", () => {
 
     // Select a different venue by its image card accessible name and verify aria-pressed & couple header title
     expect(
-      screen.getByRole("heading", { level: 1, name: "Raka & Nadya" })
+      screen.getByRole("heading", { level: 1, name: "Nadya & Raka" })
     ).toBeTruthy();
     const beachBtn = screen.getByRole("button", { name: "Tepi Pantai Tropis" });
     expect(beachBtn.getAttribute("aria-pressed")).toBe("false");
