@@ -10,6 +10,21 @@ export interface RpgDioramaCanvasProps {
   mode?: "public" | "compact";
 }
 
+export function formatIndonesianDate(raw: string): string {
+  const trimmed = String(raw || "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return trimmed;
+  const [, year, month, day] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (Number.isNaN(date.getTime())) return trimmed;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export const CHAPTER_DIALOGS: Record<
   number,
   { speaker: string; text: (b: InvitationBundle, guest: string) => string }
@@ -27,7 +42,7 @@ export const CHAPTER_DIALOGS: Record<
   2: {
     speaker: "KOORDINATOR ACARA",
     text: (b) =>
-      `Rangkaian acara dilaksanakan pada ${b.invitation.wedding_date}. Cek jadwal & lokasi Google Maps di panel detail!`,
+      `Rangkaian acara dilaksanakan pada ${formatIndonesianDate(b.invitation.wedding_date)}. Cek jadwal & lokasi Google Maps di panel detail!`,
   },
   3: {
     speaker: "MEMPELAI",
@@ -105,6 +120,7 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   const animStateRef = useRef({
     tick: 0,
     coupleY: 110,
+    cameraXRatio: 0.66,
     petals: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 37) % 240,
       y: (i * 31) % 160,
@@ -190,18 +206,39 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
 
       if (mode === "public") {
         const isPortrait = cssW < cssH;
-        const visibleLogicalW = cssW < 520 ? 184 : 216;
+        const targetXRatio = !isPortrait && chapter === 0 ? 0.66 : 0.5;
+        if (reduced) {
+          state.cameraXRatio = targetXRatio;
+        } else {
+          state.cameraXRatio += (targetXRatio - state.cameraXRatio) * 0.16;
+        }
+
+        const visibleLogicalW = isPortrait ? (cssW < 520 ? 160 : 196) : 216;
+        const portraitHeightDivisor = chapter === 0 ? 340 : 278;
         const uniformCssScale = isPortrait
-          ? Math.max(cssW / visibleLogicalW, cssH / 390)
+          ? Math.max(cssW / visibleLogicalW, cssH / portraitHeightDivisor)
           : Math.max(cssH / 192, cssW / 420);
         scalePxPerLogical = uniformCssScale * dpr;
 
         const devW = cssW * dpr;
         const devH = cssH * dpr;
-        originDevX = devW / 2 - 120 * scalePxPerLogical;
-        originDevY = isPortrait
-          ? 0
-          : Math.max(-8 * scalePxPerLogical, (devH - 196 * scalePxPerLogical) * 0.15);
+        originDevX = devW * state.cameraXRatio - 120 * scalePxPerLogical;
+
+        if (isPortrait) {
+          if (chapter === 0) {
+            originDevY = 0;
+          } else {
+            // Position couple center (y=108 logical) around 42–46% of portrait height
+            const desiredOriginCssY = cssH * 0.43 - 108 * uniformCssScale;
+            const clampedCssY = Math.max(
+              -12 * uniformCssScale,
+              Math.min(cssH * 0.045, desiredOriginCssY)
+            );
+            originDevY = clampedCssY * dpr;
+          }
+        } else {
+          originDevY = Math.max(-8 * scalePxPerLogical, (devH - 196 * scalePxPerLogical) * 0.15);
+        }
 
         minLogicalX = -originDevX / scalePxPerLogical;
         maxLogicalX = (devW - originDevX) / scalePxPerLogical;
@@ -377,10 +414,40 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           }
         }
 
-        // Subtle atmospheric top fill if originDevY > 0
-        if (minLogicalY < 0) {
-          const topFillH = Math.ceil(originDevY) + 1;
-          ctx.drawImage(bgImg, 0, 0, bgImg.naturalWidth, 32, mainX, 0, mainW, topFillH);
+        // Seamless mirrored top canopy/sky fill across active width when originDevY > 0
+        if (minLogicalY < 0 && originDevY > 0) {
+          const topStripSrcH = 48;
+          const topStripPixH = Math.ceil(originDevY) + 2;
+          const drawMirroredTop = (x: number, w: number, sx: number, sw: number, flipX: boolean) => {
+            ctx.save();
+            ctx.translate(flipX ? x + w : x, Math.ceil(originDevY) + 1);
+            ctx.scale(flipX ? -1 : 1, -1);
+            ctx.drawImage(bgImg, sx, 0, sw, topStripSrcH, 0, 0, w, topStripPixH);
+            ctx.restore();
+          };
+          drawMirroredTop(mainX, mainW, insetSrcX, innerSrcW, false);
+          let tlx = insetLogX;
+          let tLeft = 0;
+          while (tlx > minLogicalX) {
+            const dx = Math.round(originDevX + (tlx - wingLogW) * scalePxPerLogical);
+            drawMirroredTop(dx, wingPixW + 1, insetSrcX, wingSrcW, tLeft % 2 === 0);
+            tlx -= wingLogW;
+            tLeft++;
+          }
+          let trx = 240 - insetLogX;
+          let tRight = 0;
+          while (trx < maxLogicalX) {
+            const dx = Math.round(originDevX + trx * scalePxPerLogical);
+            drawMirroredTop(
+              dx,
+              wingPixW + 1,
+              bgImg.naturalWidth - insetSrcX - wingSrcW,
+              wingSrcW,
+              tRight % 2 === 0
+            );
+            trx += wingLogW;
+            tRight++;
+          }
         }
 
         // Ballroom curated aisle carpet & wing lanterns/planters

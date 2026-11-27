@@ -29,6 +29,9 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     );
 
     expect(screen.getAllByText(/Budi & Keluarga/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("Undangan pernikahan")).toBeTruthy();
+    expect(screen.getByText("20 Desember 2026")).toBeTruthy();
+    expect(screen.queryByText(/WEDDING INVITATION QUEST/i)).toBeNull();
     // Side nav inactive before opening cover
     expect(screen.queryByRole("navigation", { name: "Menu Detail Undangan" })).toBeNull();
 
@@ -41,7 +44,7 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     // Lanjut babak cycles 1 -> 2 -> ... -> 6 -> 1 without opening modal
     const nextBtn = screen.getByRole("button", { name: /Lanjut babak/i });
     fireEvent.click(nextBtn);
-    expect(screen.getByText(/Rangkaian acara dilaksanakan pada/i)).toBeTruthy();
+    expect(screen.getByText(/Rangkaian acara dilaksanakan pada 20 Desember 2026/i)).toBeTruthy();
     expect(dialog.open).toBe(false);
     for (let i = 0; i < 5; i++) fireEvent.click(nextBtn);
     expect(screen.getByText(/mari sambut kedua mempelai/i)).toBeTruthy();
@@ -60,6 +63,12 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
       fireEvent.click(btn);
       expect(dialog.open).toBe(true);
       expect(within(dialog).getAllByText(expectedText).length).toBeGreaterThan(0);
+      if (btnName === "Acara") {
+        // Public dialog avoids redundant BABAK / Rangkaian Acara headings
+        expect(within(dialog).queryByText(/BABAK II/i)).toBeNull();
+        expect(within(dialog).queryByText("Rangkaian Acara")).toBeNull();
+        expect(within(dialog).getAllByText(/20 Desember 2026/).length).toBeGreaterThan(0);
+      }
 
       if (btnName === "Amplop") {
         fireEvent.click(within(dialog).getAllByRole("button", { name: /Salin Rekening/i })[0]);
@@ -195,15 +204,20 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     });
   });
 
-  it("keeps compact editor preview bounded and opens gallery photo dialog", () => {
+  it("keeps compact editor preview bounded, keeps section headings outside dialog, formats calendar date, and handles long guest names", () => {
+    const longGuest = "Bapak Andi Wijaya & Ibu Ratna Sari beserta keluarga besar";
     const { container } = render(
-      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi" compact />
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName={longGuest} compact />
     );
     const shell = container.querySelector(".rpg-player-shell.rpg-player-compact");
     expect(shell).not.toBeNull();
     expect(container.querySelector(".rpg-public-stage-shell")).toBeNull();
+    expect(screen.getAllByText(new RegExp(longGuest, "i")).length).toBeGreaterThan(0);
+    expect(screen.getByText("20 Desember 2026")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    expect(screen.getByText("Rangkaian Acara")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Galeri/i }));
     fireEvent.click(screen.getByRole("button", { name: /Sesi Prewedding/i }));
 

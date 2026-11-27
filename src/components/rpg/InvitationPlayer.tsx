@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { RpgDioramaCanvas, getChapterDialog } from "./RpgDioramaCanvas";
+import {
+  RpgDioramaCanvas,
+  formatIndonesianDate,
+  getChapterDialog,
+} from "./RpgDioramaCanvas";
 import { GUEST_AVATAR_OPTIONS, getAssetMeta } from "../../lib/assets";
 import { sharedMusicBox } from "../../lib/audio";
 import { sanitizeSafeUrl } from "../../server/slug";
@@ -259,7 +263,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     if (detailChapter === 1) {
       return (
         <section className="rpg-chapter-card">
-          <div className="rpg-chapter-tag">BABAK I • MEMPELAI</div>
+          {compact && <div className="rpg-chapter-tag">BABAK I • MEMPELAI</div>}
           <p className="rpg-quote">“{inv.opening_quote}”</p>
           <div className="rpg-couple-cards">
             <div className="rpg-person-card">
@@ -300,17 +304,21 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     if (detailChapter === 2) {
       return (
         <section className="rpg-chapter-card">
-          <div className="rpg-chapter-tag">BABAK II • JADWAL ACARA &amp; LOKASI</div>
-          <h3 className="rpg-sheet-heading">Rangkaian Acara</h3>
+          {compact && (
+            <>
+              <div className="rpg-chapter-tag">BABAK II • JADWAL ACARA &amp; LOKASI</div>
+              <h3 className="rpg-sheet-heading">Rangkaian Acara</h3>
+            </>
+          )}
           <div className="rpg-events-list">
             {bundle.events.map((ev) => (
               <div key={ev.id} className="rpg-event-box">
                 <div className="rpg-event-title">{ev.title}</div>
                 <div className="rpg-event-time">
-                  📅 {ev.event_date} • ⏰ {ev.start_time}
+                  {formatIndonesianDate(ev.event_date)} • {ev.start_time}
                   {ev.end_time ? ` – ${ev.end_time}` : ""}
                 </div>
-                <div className="rpg-event-venue">📍 {ev.venue_name}</div>
+                <div className="rpg-event-venue">{ev.venue_name}</div>
                 <div className="rpg-event-addr">{ev.address}</div>
                 <div className="rpg-event-actions">
                   <a
@@ -319,7 +327,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                     rel="noreferrer"
                     className="rpg-action-btn"
                   >
-                    🗺️ Buka Google Maps
+                    Buka Google Maps
                   </a>
                 </div>
               </div>
@@ -383,8 +391,12 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     if (detailChapter === 3) {
       return (
         <section className="rpg-chapter-card">
-          <div className="rpg-chapter-tag">BABAK III • PERJALANAN CINTA</div>
-          <h3 className="rpg-sheet-heading">Kisah Kami</h3>
+          {compact && (
+            <>
+              <div className="rpg-chapter-tag">BABAK III • PERJALANAN CINTA</div>
+              <h3 className="rpg-sheet-heading">Kisah Kami</h3>
+            </>
+          )}
           <div className="rpg-story-timeline">
             {bundle.love_stories.map((st) => (
               <div key={st.id} className="rpg-story-item">
@@ -401,8 +413,12 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     if (detailChapter === 4) {
       return (
         <section className="rpg-chapter-card">
-          <div className="rpg-chapter-tag">BABAK IV • GALERI MOMEN</div>
-          <h3 className="rpg-sheet-heading">Galeri Foto</h3>
+          {compact && (
+            <>
+              <div className="rpg-chapter-tag">BABAK IV • GALERI MOMEN</div>
+              <h3 className="rpg-sheet-heading">Galeri Foto</h3>
+            </>
+          )}
           {photos.length === 0 ? (
             <p className="rpg-empty-note">Belum ada foto yang dibagikan pada album ini.</p>
           ) : (
@@ -434,8 +450,12 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     if (detailChapter === 5) {
       return (
         <section className="rpg-chapter-card">
-          <div className="rpg-chapter-tag">BABAK V • BUKU TAMU &amp; RSVP</div>
-          <h3 className="rpg-sheet-heading">Konfirmasi Kehadiran &amp; Doa</h3>
+          {compact && (
+            <>
+              <div className="rpg-chapter-tag">BABAK V • BUKU TAMU &amp; RSVP</div>
+              <h3 className="rpg-sheet-heading">Konfirmasi Kehadiran &amp; Doa</h3>
+            </>
+          )}
           <form onSubmit={handleRsvpSubmit} className="rpg-rsvp-form">
             <div className="rpg-field-row">
               <input
@@ -539,8 +559,12 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
     return (
       <section className="rpg-chapter-card">
-        <div className="rpg-chapter-tag">BABAK VI • AMPLOP DIGITAL &amp; KADO</div>
-        <h3 className="rpg-sheet-heading">Tanda Kasih Pernikahan</h3>
+        {compact && (
+          <>
+            <div className="rpg-chapter-tag">BABAK VI • AMPLOP DIGITAL &amp; KADO</div>
+            <h3 className="rpg-sheet-heading">Tanda Kasih Pernikahan</h3>
+          </>
+        )}
         <div className="rpg-gift-list">
           {bundle.gift_accounts.map((g) => (
             <div key={g.id} className="rpg-gift-card">
@@ -728,34 +752,27 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
             />
 
             {chapter === 0 && (
-              <div className="rpg-cover-overlay">
-                <div className="rpg-quest-pill">★ WEDDING INVITATION QUEST ★</div>
+              <div className="rpg-cover-overlay rpg-cover-compact">
                 <div className="rpg-cover-center">
-                  <p className="rpg-cover-sub">The Wedding Of</p>
+                  <p className="rpg-cover-sub">Undangan pernikahan</p>
                   <h2 className="rpg-cover-title">
                     {inv.groom_nickname} &amp; {inv.bride_nickname}
                   </h2>
-                  <p className="rpg-cover-date">{inv.wedding_date}</p>
+                  <p className="rpg-cover-date">
+                    {formatIndonesianDate(inv.wedding_date)}
+                  </p>
                 </div>
 
-                <div className="rpg-guest-pass">
-                  <img
-                    src={getAssetMeta("icon_envelope").png}
-                    alt=""
-                    className="pixel-icon-md"
-                  />
-                  <div>
-                    <div className="rpg-pass-label">Kepada Yth. Bapak/Ibu/Saudara/i:</div>
-                    <div className="rpg-pass-name">{guestName}</div>
-                  </div>
-                </div>
+                <p className="rpg-cover-recipient">
+                  Kepada <span className="rpg-cover-recipient-name">{guestName}</span>
+                </p>
 
                 <button
                   type="button"
                   className="rpg-start-btn"
                   onClick={handleOpenInvitation}
                 >
-                  ▶ BUKA UNDANGAN
+                  Buka undangan
                 </button>
               </div>
             )}
@@ -820,35 +837,26 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
       {/* COVER OVERLAY */}
       {chapter === 0 && (
-        <div className="rpg-cover-overlay rpg-cover-public">
+        <div className="rpg-cover-public">
+          <div className="rpg-cover-spacer" aria-hidden="true" />
           <div className="rpg-cover-card">
-            <div className="rpg-quest-pill">★ WEDDING INVITATION QUEST ★</div>
-            <div className="rpg-cover-center">
-              <p className="rpg-cover-sub">The Wedding Of</p>
-              <h1 className="rpg-cover-title">
-                {inv.groom_nickname} &amp; {inv.bride_nickname}
-              </h1>
-              <p className="rpg-cover-date">{inv.wedding_date}</p>
-            </div>
-
-            <div className="rpg-guest-pass">
-              <img
-                src={getAssetMeta("icon_envelope").png}
-                alt=""
-                className="pixel-icon-md"
-              />
-              <div>
-                <div className="rpg-pass-label">Kepada Yth. Bapak/Ibu/Saudara/i:</div>
-                <div className="rpg-pass-name">{guestName}</div>
-              </div>
-            </div>
+            <p className="rpg-cover-sub">Undangan pernikahan</p>
+            <h1 className="rpg-cover-title">
+              {inv.groom_nickname} &amp; {inv.bride_nickname}
+            </h1>
+            <p className="rpg-cover-date">
+              {formatIndonesianDate(inv.wedding_date)}
+            </p>
+            <p className="rpg-cover-recipient">
+              Kepada <span className="rpg-cover-recipient-name">{guestName}</span>
+            </p>
 
             <button
               type="button"
               className="rpg-start-btn"
               onClick={handleOpenInvitation}
             >
-              ▶ BUKA UNDANGAN
+              Buka undangan
             </button>
           </div>
         </div>
