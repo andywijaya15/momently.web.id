@@ -757,14 +757,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const handleShippingAddressChange = (nextVal: string) => {
     hasEditedContentRef.current = true;
     setDraftShippingAddress(nextVal);
+    const normalizedAddress = nextVal ? nextVal : null;
     setBundle((prev) => {
       if (prev.gift_accounts.length === 0) return prev;
-      const next = [...prev.gift_accounts];
-      next[0] = {
-        ...next[0],
-        shipping_address: nextVal ? nextVal : null,
+      return {
+        ...prev,
+        gift_accounts: prev.gift_accounts.map((g) => ({
+          ...g,
+          shipping_address: normalizedAddress,
+        })),
       };
-      return { ...prev, gift_accounts: next };
     });
   };
 
@@ -796,18 +798,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const handleRemoveGiftAccount = (idx: number) => {
     hasEditedContentRef.current = true;
     setBundle((prev) => {
-      const prevAddr =
-        prev.gift_accounts[0]?.shipping_address ?? (draftShippingAddress || null);
       const remaining = prev.gift_accounts
         .filter((_, i) => i !== idx)
         .map((g, i) => ({ ...g, sort_order: i }));
-      if (
-        remaining.length > 0 &&
-        idx === 0 &&
-        !remaining[0].shipping_address &&
-        prevAddr
-      ) {
-        remaining[0] = { ...remaining[0], shipping_address: prevAddr };
+      if (remaining.length > 0 && idx === 0) {
+        remaining[0] = {
+          ...remaining[0],
+          shipping_address: prev.gift_accounts[0]?.shipping_address ?? null,
+        };
       }
       return { ...prev, gift_accounts: remaining };
     });

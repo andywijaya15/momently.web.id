@@ -1131,4 +1131,78 @@ describe("DashboardPage", () => {
     expect(postPayload!.gift_accounts).toEqual([]);
     expect((postPayload!.events as unknown[]).length).toBe(1);
   });
+
+  it("keeps edited and cleared shipping_address when deleting the first gift account in multi-account mode", async () => {
+    const user = makeUser();
+    const existing = makeServerBundle({
+      id: "inv-gift-2",
+      slug: "raka-nadya",
+      status: "draft",
+    });
+    let putPayload: Record<string, unknown> | null = null;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method || "GET";
+        if (url === "/api/auth/me") return jsonResponse({ user });
+        if (url === "/api/invitations" && method === "GET") {
+          return jsonResponse({ invitations: [existing.invitation] });
+        }
+        if (url === "/api/invitations/inv-gift-2" && method === "GET") {
+          return jsonResponse(existing);
+        }
+        if (url === "/api/invitations/inv-gift-2" && method === "PUT") {
+          putPayload = JSON.parse(String(init?.body || "{}"));
+          return jsonResponse(existing, 200);
+        }
+        return jsonResponse({}, 404);
+      })
+    );
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Simpan draf" })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Kisah & kado" }));
+    expect(screen.getByLabelText("Nama bank 1")).toBeTruthy();
+    expect(screen.getByLabelText("Nama bank 2")).toBeTruthy();
+
+    const shippingInput = screen.getByLabelText(
+      /Alamat kirim kado fisik/i
+    ) as HTMLInputElement;
+
+    // 1. Edit shipping address with 2 accounts, then delete Rekening 1 -> must keep edited address
+    fireEvent.change(shippingInput, {
+      target: { value: "Jl. Sudirman No. 99, Jakarta" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Hapus rekening" })[0]);
+
+    expect(screen.queryByLabelText("Nama bank 2")).toBeNull();
+    expect(shippingInput.value).toBe("Jl. Sudirman No. 99, Jakarta");
+
+    // 2. Add a 2nd account, clear shipping address, then delete Rekening 1 -> must stay cleared
+    fireEvent.click(screen.getByRole("button", { name: /\+ Tambah rekening/i }));
+    expect(screen.getByLabelText("Nama bank 2")).toBeTruthy();
+
+    fireEvent.change(shippingInput, { target: { value: "" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Hapus rekening" })[0]);
+
+    expect(screen.queryByLabelText("Nama bank 2")).toBeNull();
+    expect(shippingInput.value).toBe("");
+
+    // Verify saved payload keeps shipping_address as null on remaining account
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    expect(putPayload).not.toBeNull();
+    const savedGifts = putPayload!.gift_accounts as Array<Record<string, unknown>>;
+    expect(savedGifts).toHaveLength(1);
+    expect(savedGifts[0].shipping_address).toBeNull();
+  });
 });
