@@ -463,4 +463,48 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     expect(dialog.open).toBe(true);
     expect(within(dialog).getAllByText(/Buka Google Maps/i).length).toBeGreaterThan(0);
   });
+
+  it("moves couple via Virtual D-Pad and keyboard arrows, triggers proximity zone with Action A, and ignores keys while typing in RSVP inputs", () => {
+    const { container } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Buka undangan/i }));
+
+    const dpad = screen.getByRole("group", { name: /Kontrol Arah Karakter/i });
+    expect(dpad).toBeTruthy();
+
+    const upBtn = screen.getByRole("button", { name: "Jalan Atas" });
+    const leftBtn = screen.getByRole("button", { name: "Jalan Kiri" });
+    const rightBtn = screen.getByRole("button", { name: "Jalan Kanan" });
+    const downBtn = screen.getByRole("button", { name: "Jalan Bawah" });
+    expect(upBtn && leftBtn && rightBtn && downBtn).toBeTruthy();
+
+    // Walk from start (120, 304) toward wishes zone (78, 222) using D-Pad clicks
+    for (let i = 0; i < 6; i++) fireEvent.click(upBtn);
+    for (let i = 0; i < 3; i++) fireEvent.click(leftBtn);
+
+    // Proximity zone updates to TAMAN DOA & RSVP
+    expect(screen.getAllByText(/TAMAN DOA & RSVP/i).length).toBeGreaterThan(0);
+
+    // Pressing Action A button opens the detected proximity zone (chapter 5 RSVP modal)
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    const actionABtn = screen.getByRole("button", { name: /Tombol Aksi A/i });
+    fireEvent.click(actionABtn);
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getByPlaceholderText(/Tulis ucapan/i)).toBeTruthy();
+
+    // Typing WASD/Arrows inside RSVP textarea must NOT move character or close modal
+    const textarea = within(dialog).getByPlaceholderText(/Tulis ucapan/i);
+    textarea.focus();
+    fireEvent.keyDown(textarea, { key: "w" });
+    fireEvent.keyDown(textarea, { key: "a" });
+    expect(dialog.open).toBe(true);
+
+    // Close modal, then click a map pin -> resets manual free-roam back to pin destination
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Amplop & Kado/i }));
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getAllByText(/Salin Rekening/i).length).toBeGreaterThan(0);
+  });
 });

@@ -3,9 +3,14 @@ import {
   QUEST_MAP_LOGICAL_H,
   QUEST_MAP_LOGICAL_W,
   QUEST_MAP_PINS,
+  QUEST_MAP_WAYPOINTS,
   RpgDioramaCanvas,
+  findNearestQuestZone,
   formatIndonesianDate,
+  getActiveQuestZones,
   getChapterDialog,
+  stepFreeRoamPosition,
+  type FreeRoamState,
   type QuestMapDestination,
   type QuestMapZone,
 } from "./RpgDioramaCanvas";
@@ -54,6 +59,8 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const [chapter, setChapter] = useState<number>(0);
   const [sceneMode, setSceneMode] = useState<"map" | "venue">("venue");
   const [activeZone, setActiveZone] = useState<QuestMapZone | null>(null);
+  const [manualPos, setManualPos] = useState<FreeRoamState | null>(null);
+  const [dpadVector, setDpadVector] = useState<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const [wishIndex, setWishIndex] = useState<number>(0);
   const [openDetail, setOpenDetail] = useState<number | null>(null);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
@@ -78,6 +85,10 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const thumbRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const pendingFocusPhotoIdRef = useRef<string | null>(null);
+  const manualPosRef = useRef<FreeRoamState | null>(null);
+  const activeZonesRef = useRef<QuestMapZone[]>([]);
+  const holdTimerRef = useRef<number | null>(null);
+  const heldDpadRef = useRef<boolean>(false);
 
   const inv = bundle.invitation;
   const photos = bundle.gallery_photos || [];
@@ -154,6 +165,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const handleOpenInvitation = () => {
     setChapter(1);
     setSceneMode("map");
+    manualPosRef.current = null;
+    setManualPos(null);
+    setDpadVector({ dx: 0, dy: 0 });
     setActiveZone(null);
     setOpenDetail(null);
     setSelectedPhotoId(null);
@@ -270,6 +284,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const groomDisplay = inv.groom_nickname.trim() || "Mempelai Pria";
 
   const nextChapter = () => {
+    manualPosRef.current = null;
+    setManualPos(null);
+    setActiveZone(null);
     const chapters: number[] = visibleDockItems.map((d) => d.chapter);
     if (chapters.length === 0) {
       setChapter(1);
@@ -284,6 +301,88 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const liveBundle: InvitationBundle = {
     ...bundle,
     rsvps: localRsvps,
+  };
+
+  const activeZones = getActiveQuestZones(liveBundle);
+  manualPosRef.current = manualPos;
+  activeZonesRef.current = activeZones;
+
+  const handleCanvasManualPosChange = (pos: FreeRoamState) => {
+    manualPosRef.current = pos;
+    setManualPos(pos);
+    setActiveZone(findNearestQuestZone(pos, activeZonesRef.current));
+  };
+
+  const handleDpadStep = (dx: number, dy: number) => {
+    const base = manualPosRef.current ?? {
+      x: QUEST_MAP_WAYPOINTS[0][0],
+      y: QUEST_MAP_WAYPOINTS[0][1],
+      walkDir: "walk_up" as const,
+      moving: false,
+    };
+    const next = stepFreeRoamPosition(base, { dx, dy }, 14);
+    manualPosRef.current = next;
+    setManualPos(next);
+    setActiveZone(findNearestQuestZone(next, activeZonesRef.current));
+  };
+
+  const startHoldDpad = (dx: number, dy: number) => {
+    heldDpadRef.current = false;
+    if (holdTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(holdTimerRef.current);
+    }
+    if (typeof window !== "undefined") {
+      holdTimerRef.current = window.setTimeout(() => {
+        heldDpadRef.current = true;
+        setDpadVector({ dx, dy });
+      }, 140);
+    }
+  };
+
+  const stopHoldDpad = () => {
+    if (holdTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setDpadVector({ dx: 0, dy: 0 });
+    if (manualPosRef.current?.moving) {
+      const stopped = { ...manualPosRef.current, moving: false };
+      manualPosRef.current = stopped;
+      setManualPos(stopped);
+    }
+  };
+
+  const handlePinSelect = (
+    targetChapter: number,
+    triggerEl: HTMLElement | null
+  ) => {
+    manualPosRef.current = null;
+    setManualPos(null);
+    setDpadVector({ dx: 0, dy: 0 });
+    setActiveZone(null);
+    if (compact) {
+      setChapter(targetChapter);
+    } else {
+      handleOpenDetail(targetChapter, triggerEl);
+    }
+  };
+
+  const handleActionA = (triggerEl: HTMLElement | null) => {
+    const targetChapter = activeZone ? activeZone.chapter : 5;
+    if (compact) {
+      setChapter(targetChapter);
+    } else {
+      handleOpenDetail(targetChapter, triggerEl);
+    }
+  };
+
+  const handleActionB = (triggerEl: HTMLElement | null) => {
+    const targetChapter = bundle.events.length > 0 ? 2 : 1;
+    if (compact) {
+      setChapter(targetChapter);
+    } else {
+      handleOpenDetail(targetChapter, triggerEl);
+    }
   };
 
   const selectedIndex =
@@ -385,11 +484,60 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     return () => window.clearInterval(timer);
   }, [activeSceneMode, wishRsvps.length]);
 
+  useEffect(() => {
+    if (chapter <= 0 || activeSceneMode !== "map" || isModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "arrowup" || key === "w") {
+        if (e.key.startsWith("Arrow")) e.preventDefault();
+        handleDpadStep(0, -1);
+      } else if (key === "arrowdown" || key === "s") {
+        if (e.key.startsWith("Arrow")) e.preventDefault();
+        handleDpadStep(0, 1);
+      } else if (key === "arrowleft" || key === "a") {
+        if (e.key.startsWith("Arrow")) e.preventDefault();
+        handleDpadStep(-1, 0);
+      } else if (key === "arrowright" || key === "d") {
+        if (e.key.startsWith("Arrow")) e.preventDefault();
+        handleDpadStep(1, 0);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [chapter, activeSceneMode, isModalOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(holdTimerRef.current);
+      }
+    };
+  }, []);
+
   const renderQuestMapOverlay = () => {
     if (activeSceneMode !== "map") return null;
     const rawMsg = activeWish ? activeWish.message.trim() : "";
     const wishSnippet =
       rawMsg.length > 56 ? `${rawMsg.slice(0, 56).trimEnd()}…` : rawMsg;
+
+    const dpadDirs = [
+      { key: "up", cls: "rpg-dpad-up", label: "Jalan Atas", arrow: "▲", dx: 0, dy: -1 },
+      { key: "left", cls: "rpg-dpad-left", label: "Jalan Kiri", arrow: "◄", dx: -1, dy: 0 },
+      { key: "right", cls: "rpg-dpad-right", label: "Jalan Kanan", arrow: "►", dx: 1, dy: 0 },
+      { key: "down", cls: "rpg-dpad-down", label: "Jalan Bawah", arrow: "▼", dx: 0, dy: 1 },
+    ] as const;
 
     return (
       <div className="rpg-quest-map-layer" data-destination={mapDestination}>
@@ -408,9 +556,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 left: `${(QUEST_MAP_PINS.pendopo[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
                 top: `${(QUEST_MAP_PINS.pendopo[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
               }}
-              onClick={(e) =>
-                compact ? setChapter(2) : handleOpenDetail(2, e.currentTarget)
-              }
+              onClick={(e) => handlePinSelect(2, e.currentTarget)}
             >
               <span className="rpg-map-pin-title">{primaryEvent.title}</span>
               {primaryEvent.venue_name && (
@@ -443,9 +589,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               left: `${(QUEST_MAP_PINS.wishes[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
               top: `${(QUEST_MAP_PINS.wishes[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
             }}
-            onClick={(e) =>
-              compact ? setChapter(5) : handleOpenDetail(5, e.currentTarget)
-            }
+            onClick={(e) => handlePinSelect(5, e.currentTarget)}
           >
             <span className="rpg-map-pin-title">Buku Tamu &amp; Doa</span>
             {visibleRsvps.length > 0 && (
@@ -465,13 +609,62 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 left: `${(QUEST_MAP_PINS.gift[0] / QUEST_MAP_LOGICAL_W) * 100}%`,
                 top: `${(QUEST_MAP_PINS.gift[1] / QUEST_MAP_LOGICAL_H) * 100}%`,
               }}
-              onClick={(e) =>
-                compact ? setChapter(6) : handleOpenDetail(6, e.currentTarget)
-              }
+              onClick={(e) => handlePinSelect(6, e.currentTarget)}
             >
               <span className="rpg-map-pin-title">Amplop &amp; Kado</span>
             </button>
           )}
+        </div>
+
+        <div className="rpg-controls-hud">
+          <div
+            className="rpg-dpad"
+            role="group"
+            aria-label="Kontrol Arah Karakter"
+          >
+            {dpadDirs.map((dir) => (
+              <button
+                key={dir.key}
+                type="button"
+                className={`rpg-dpad-btn ${dir.cls}`}
+                aria-label={dir.label}
+                onPointerDown={() => startHoldDpad(dir.dx, dir.dy)}
+                onPointerUp={stopHoldDpad}
+                onPointerCancel={stopHoldDpad}
+                onPointerLeave={stopHoldDpad}
+                onClick={() => {
+                  if (!heldDpadRef.current) {
+                    handleDpadStep(dir.dx, dir.dy);
+                  }
+                  heldDpadRef.current = false;
+                }}
+              >
+                {dir.arrow}
+              </button>
+            ))}
+            <span className="rpg-dpad-center" aria-hidden="true" />
+          </div>
+
+          <div className="rpg-ab-pad">
+            <button
+              type="button"
+              className="rpg-ab-btn rpg-btn-b"
+              aria-label="Tombol Menu B"
+              onClick={(e) => handleActionB(e.currentTarget)}
+            >
+              <span className="rpg-ab-circle">B</span>
+              <span className="rpg-ab-caption">MENU</span>
+            </button>
+            <button
+              type="button"
+              className="rpg-ab-btn rpg-btn-a"
+              aria-label="Tombol Aksi A"
+              onClick={(e) => handleActionA(e.currentTarget)}
+            >
+              <span className="rpg-ab-circle">A</span>
+              <span className="rpg-ab-caption">ACTION</span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -977,6 +1170,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               mode="compact"
               sceneMode={activeSceneMode}
               mapDestination={mapDestination}
+              manualPos={manualPos}
+              dpadVector={dpadVector}
+              onManualPosChange={handleCanvasManualPosChange}
               onProximityZoneChange={setActiveZone}
             />
 
@@ -1083,6 +1279,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           mode="public"
           sceneMode={activeSceneMode}
           mapDestination={mapDestination}
+          manualPos={manualPos}
+          dpadVector={dpadVector}
+          onManualPosChange={handleCanvasManualPosChange}
           onProximityZoneChange={setActiveZone}
         />
       </div>
