@@ -31,13 +31,19 @@ export const CHAPTER_DIALOGS: Record<
 > = {
   0: {
     speaker: "PENERIMA TAMU",
-    text: (b, g) =>
-      `Selamat datang ${g}! Ketuk Buka Undangan untuk memasuki dunia pernikahan ${b.invitation.bride_nickname} & ${b.invitation.groom_nickname}.`,
+    text: (b, g) => {
+      const bride = b.invitation.bride_nickname.trim() || "Mempelai Wanita";
+      const groom = b.invitation.groom_nickname.trim() || "Mempelai Pria";
+      return `Selamat datang ${g}! Ketuk Buka Undangan untuk memasuki dunia pernikahan ${bride} & ${groom}.`;
+    },
   },
   1: {
     speaker: "MC ACARA",
-    text: (b) =>
-      `Hadirin sekalian, mari sambut kedua mempelai: ${b.invitation.bride_nickname} & ${b.invitation.groom_nickname} di pelaminan!`,
+    text: (b) => {
+      const bride = b.invitation.bride_nickname.trim() || "Mempelai Wanita";
+      const groom = b.invitation.groom_nickname.trim() || "Mempelai Pria";
+      return `Hadirin sekalian, mari sambut kedua mempelai: ${bride} & ${groom} di pelaminan!`;
+    },
   },
   2: {
     speaker: "KOORDINATOR ACARA",

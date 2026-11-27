@@ -233,4 +233,82 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     fireEvent.click(within(dialog).getByRole("button", { name: /Kembali ke galeri/i }));
     expect(dialog.open).toBe(false);
   });
+
+  it("hides empty optional chapters, skips them in Lanjut babak, and hides empty opening quote", () => {
+    const minimalBundle: InvitationBundle = {
+      ...DEMO_BUNDLE,
+      invitation: {
+        ...DEMO_BUNDLE.invitation,
+        opening_quote: "",
+      },
+      events: [],
+      love_stories: [],
+      gift_accounts: [],
+      gallery_photos: [],
+    };
+
+    const { container } = render(
+      <InvitationPlayer bundle={minimalBundle} guestName="Budi" />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+
+    expect(screen.queryByRole("button", { name: "Acara" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kisah" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Amplop" })).toBeNull();
+
+    expect(screen.getByRole("button", { name: "Mempelai" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Galeri" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "RSVP" })).toBeTruthy();
+
+    const nextBtn = screen.getByRole("button", { name: /Lanjut babak/i });
+    expect(screen.getByText("MC ACARA")).toBeTruthy();
+
+    fireEvent.click(nextBtn);
+    expect(screen.getByText("FOTOGRAFER & BARISTA")).toBeTruthy();
+
+    fireEvent.click(nextBtn);
+    expect(screen.getByText("MEJA BUKU TAMU")).toBeTruthy();
+
+    fireEvent.click(nextBtn);
+    expect(screen.getByText("MC ACARA")).toBeTruthy();
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    fireEvent.click(screen.getByRole("button", { name: "Mempelai" }));
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector(".rpg-quote")).toBeNull();
+  });
+
+  it("uses clean fallback names when couple nicknames and full names are blank", () => {
+    const blankNamesBundle: InvitationBundle = {
+      ...DEMO_BUNDLE,
+      invitation: {
+        ...DEMO_BUNDLE.invitation,
+        bride_nickname: "",
+        groom_nickname: "",
+        bride_name: "",
+        groom_name: "",
+      },
+    };
+
+    const { container } = render(
+      <InvitationPlayer bundle={blankNamesBundle} guestName="Budi" />
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Mempelai Wanita & Mempelai Pria" })
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /BUKA UNDANGAN/i }));
+    expect(
+      screen.getByText(/Hadirin sekalian, mari sambut kedua mempelai: Mempelai Wanita & Mempelai Pria di pelaminan!/i)
+    ).toBeTruthy();
+
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    fireEvent.click(screen.getByRole("button", { name: "Mempelai" }));
+    const headings = within(dialog)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings).toEqual(["Mempelai Wanita", "Mempelai Pria"]);
+  });
 });

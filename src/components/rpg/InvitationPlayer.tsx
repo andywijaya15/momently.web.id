@@ -31,6 +31,15 @@ export const DOCK_ITEMS = [
   { chapter: 6, label: "Amplop", icon: "icon_gift", title: "Amplop Digital & Kado" },
 ] as const;
 
+export function getVisibleDockItems(bundle: InvitationBundle) {
+  return DOCK_ITEMS.filter((item) => {
+    if (item.chapter === 2) return bundle.events.length > 0;
+    if (item.chapter === 3) return bundle.love_stories.length > 0;
+    if (item.chapter === 6) return bundle.gift_accounts.length > 0;
+    return true;
+  });
+}
+
 export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   bundle,
   guestName = "Tamu Kehormatan",
@@ -242,8 +251,20 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
     }
   };
 
+  const visibleDockItems = getVisibleDockItems(bundle);
+  const brideDisplay = inv.bride_nickname.trim() || "Mempelai Wanita";
+  const groomDisplay = inv.groom_nickname.trim() || "Mempelai Pria";
+
   const nextChapter = () => {
-    setChapter((prev) => (prev >= 6 ? 1 : prev + 1));
+    const chapters: number[] = visibleDockItems.map((d) => d.chapter);
+    if (chapters.length === 0) {
+      setChapter(1);
+      return;
+    }
+    setChapter((prev) => {
+      const idx = chapters.indexOf(prev);
+      return idx >= 0 ? chapters[(idx + 1) % chapters.length] : chapters[0] ?? 1;
+    });
   };
 
   const liveBundle: InvitationBundle = {
@@ -261,10 +282,14 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
   const renderDetailContent = (detailChapter: number) => {
     if (detailChapter === 1) {
+      const brideFullDisplay = inv.bride_name.trim() || brideDisplay;
+      const groomFullDisplay = inv.groom_name.trim() || groomDisplay;
       return (
         <section className="rpg-chapter-card">
           {compact && <div className="rpg-chapter-tag">BABAK I • MEMPELAI</div>}
-          <p className="rpg-quote">“{inv.opening_quote}”</p>
+          {inv.opening_quote.trim().length > 0 && (
+            <p className="rpg-quote">“{inv.opening_quote}”</p>
+          )}
           <div className="rpg-couple-cards">
             <div className="rpg-person-card">
               <img
@@ -272,10 +297,10 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                   inv.bride_photo_url ||
                   getAssetMeta(`bride_${inv.attire_style}_walk_down`).png
                 }
-                alt={inv.bride_name}
+                alt={brideFullDisplay}
                 className="rpg-person-sprite"
               />
-              <h3>{inv.bride_name}</h3>
+              <h3>{brideFullDisplay}</h3>
               <p>{inv.bride_parents}</p>
               {inv.bride_instagram && (
                 <span className="rpg-ig-badge">{inv.bride_instagram}</span>
@@ -287,10 +312,10 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                   inv.groom_photo_url ||
                   getAssetMeta(`groom_${inv.attire_style}_walk_down`).png
                 }
-                alt={inv.groom_name}
+                alt={groomFullDisplay}
                 className="rpg-person-sprite"
               />
-              <h3>{inv.groom_name}</h3>
+              <h3>{groomFullDisplay}</h3>
               <p>{inv.groom_parents}</p>
               {inv.groom_instagram && (
                 <span className="rpg-ig-badge">{inv.groom_instagram}</span>
@@ -724,7 +749,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 className="pixel-icon-sm"
               />
               <span>
-                {inv.bride_nickname} &amp; {inv.groom_nickname}
+                {brideDisplay} &amp; {groomDisplay}
               </span>
             </div>
             <div className="rpg-hud-guest">👤 {guestName}</div>
@@ -756,7 +781,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
                 <div className="rpg-cover-center">
                   <p className="rpg-cover-sub">Undangan pernikahan</p>
                   <h2 className="rpg-cover-title">
-                    {inv.bride_nickname} &amp; {inv.groom_nickname}
+                    {brideDisplay} &amp; {groomDisplay}
                   </h2>
                   <p className="rpg-cover-date">
                     {formatIndonesianDate(inv.wedding_date)}
@@ -791,7 +816,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 
         <div className="rpg-content-pane">
           <nav className="rpg-icon-dock" aria-label="Navigasi Babak Undangan">
-            {DOCK_ITEMS.map((item) => (
+            {visibleDockItems.map((item) => (
               <button
                 key={item.chapter}
                 type="button"
@@ -809,7 +834,9 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           </nav>
 
           <div className="rpg-bottom-sheet">
-            {renderDetailContent(chapter === 0 ? 1 : chapter)}
+            {renderDetailContent(
+              chapter > 0 && visibleDockItems.some((d) => d.chapter === chapter) ? chapter : 1
+            )}
           </div>
         </div>
 
@@ -842,7 +869,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           <div className="rpg-cover-card">
             <p className="rpg-cover-sub">Undangan pernikahan</p>
             <h1 className="rpg-cover-title">
-              {inv.bride_nickname} &amp; {inv.groom_nickname}
+              {brideDisplay} &amp; {groomDisplay}
             </h1>
             <p className="rpg-cover-date">
               {formatIndonesianDate(inv.wedding_date)}
@@ -872,7 +899,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               className="pixel-icon-sm"
             />
             <span>
-              {inv.bride_nickname} &amp; {inv.groom_nickname}
+              {brideDisplay} &amp; {groomDisplay}
             </span>
           </div>
           <div className="rpg-public-hud-right">
@@ -897,7 +924,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
       {/* SIDE MENUS (LEFT: Mempelai/Acara/Kisah | RIGHT: Galeri/RSVP/Amplop) */}
       {chapter > 0 && (
         <nav className="rpg-side-nav" aria-label="Menu Detail Undangan">
-          {DOCK_ITEMS.map((item) => {
+          {visibleDockItems.map((item) => {
             const isActive = openDetail === item.chapter || chapter === item.chapter;
             return (
               <button
