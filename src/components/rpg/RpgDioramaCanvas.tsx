@@ -103,6 +103,225 @@ function getFloorExtensionBand(venue: VenueBgKey): { srcY: number; srcH: number 
   }
 }
 
+export type SceneSpriteLayer = "floor" | "actor" | "overlay";
+
+export interface SceneSprite {
+  name: string;
+  x: number;
+  y: number;
+  frame?: number;
+  flip?: boolean;
+  layer: SceneSpriteLayer;
+}
+
+export interface BuildChapterSceneSpritesParams {
+  mode: "public" | "compact";
+  venueBg: VenueBgKey;
+  attireStyle: "adat" | "modern";
+  companionPet: string;
+  musicTheme: string;
+  chapter: number;
+  coupleY: number;
+  walkDir: "walk_down" | "walk_up";
+  coupleFrame: number;
+  petFrame: number;
+  isChestOpen: boolean;
+  rsvps: ReadonlyArray<{ avatar_key?: string | null }>;
+  minLogicalX: number;
+  maxLogicalX: number;
+  maxLogicalY: number;
+  tick: number;
+  reduced: boolean;
+}
+
+/** Target logical Y for the couple in each chapter so props and compact dialog stay clear. */
+export function getChapterCoupleTargetY(chapter: number): number {
+  switch (chapter) {
+    case 0:
+      return 102;
+    case 1:
+      return 88;
+    case 2:
+    case 3:
+      return 90;
+    default:
+      return 91;
+  }
+}
+
+const RSVP_GUEST_SLOTS: ReadonlyArray<readonly [number, number]> = [
+  [56, 112],
+  [78, 116],
+  [60, 72],
+  [150, 72],
+  [176, 72],
+  [200, 72],
+];
+
+/** Builds all diorama sprites for the active chapter sorted by floor -> feet Y -> overlay. */
+export function buildChapterSceneSprites(
+  params: BuildChapterSceneSpritesParams
+): SceneSprite[] {
+  const floors: SceneSprite[] = [];
+  const actors: SceneSprite[] = [];
+  const overlays: SceneSprite[] = [];
+
+  const {
+    mode,
+    venueBg,
+    attireStyle,
+    companionPet,
+    musicTheme,
+    chapter,
+    coupleY,
+    walkDir,
+    coupleFrame,
+    petFrame,
+    isChestOpen,
+    rsvps,
+    minLogicalX,
+    maxLogicalX,
+    maxLogicalY,
+    tick,
+    reduced,
+  } = params;
+
+  if (mode === "public" && venueBg === "venue_art_deco_ballroom") {
+    for (let cy = 112; cy < maxLogicalY; cy += 16) {
+      floors.push({ name: "tile_carpet_red", x: 112, y: cy, layer: "floor" });
+    }
+    actors.push(
+      { name: "brass_floor_lantern", x: 4, y: 108, layer: "actor" },
+      { name: "brass_floor_lantern", x: 224, y: 108, layer: "actor" }
+    );
+    if (minLogicalX < -46) {
+      actors.push({ name: "orchid_planter", x: -46, y: 118, layer: "actor" });
+    }
+    if (maxLogicalX > 286) {
+      actors.push({ name: "orchid_planter", x: 250, y: 118, layer: "actor" });
+    }
+  }
+
+  if (chapter === 0 || chapter === 1) {
+    actors.push(
+      { name: "crew_emcee", x: 28, y: 104, layer: "actor" },
+      { name: "rose_pillar", x: 54, y: 102, layer: "actor" },
+      { name: "guest_grandma_kebaya", x: 76, y: 78, layer: "actor" },
+      { name: "guest_grandpa_peci", x: 152, y: 77, layer: "actor" },
+      { name: "rose_pillar", x: 174, y: 102, layer: "actor" },
+      { name: "crew_usher", x: 196, y: 108, layer: "actor" }
+    );
+  } else if (chapter === 2) {
+    actors.push(
+      { name: "wooden_aisle_bench", x: 30, y: 76, layer: "actor" },
+      { name: "wooden_aisle_bench", x: 162, y: 76, layer: "actor" },
+      { name: "seating_chart_easel", x: 26, y: 110, layer: "actor" },
+      { name: "crew_coordinator_hijab", x: 60, y: 110, layer: "actor" },
+      {
+        name: musicTheme === "gamelan" ? "gamelan_gong" : "vintage_gramophone",
+        x: 154,
+        y: 108,
+        layer: "actor",
+      },
+      {
+        name: musicTheme === "gamelan" ? "musician_angklung" : "musician_violin",
+        x: 196,
+        y: 110,
+        layer: "actor",
+      }
+    );
+  } else if (chapter === 3) {
+    actors.push(
+      { name: "rattan_lounge_chair", x: 24, y: 102, layer: "actor" },
+      { name: "vintage_gramophone", x: 62, y: 107, layer: "actor" },
+      { name: "crew_singer_kebaya", x: 154, y: 105, layer: "actor" },
+      { name: "orchid_planter", x: 182, y: 112, layer: "actor" }
+    );
+  } else if (chapter === 4) {
+    actors.push(
+      { name: "crew_chef", x: 22, y: 106, layer: "actor" },
+      { name: "cake_3tier", x: 48, y: 108, layer: "actor" },
+      { name: "crew_photographer", x: 78, y: 104, layer: "actor" },
+      { name: "crew_videographer", x: 150, y: 74, layer: "actor" },
+      { name: "tea_cart", x: 154, y: 114, layer: "actor" },
+      { name: "crew_barista", x: 198, y: 110, layer: "actor" }
+    );
+  } else if (chapter === 5 || chapter === 6) {
+    actors.push(
+      { name: "crew_usher", x: 24, y: 72, layer: "actor" },
+      { name: "guestbook_desk", x: 22, y: 112, layer: "actor" },
+      { name: "angpao_box", x: 158, y: 116, layer: "actor" },
+      {
+        name: isChestOpen ? "gift_chest_open" : "gift_chest_closed",
+        x: 190,
+        y: 110,
+        layer: "actor",
+      }
+    );
+    if (isChestOpen) {
+      overlays.push(
+        { name: "fx_sparkle", x: 198, y: 100, layer: "overlay" },
+        { name: "fx_confetti", x: 188, y: 96, layer: "overlay" }
+      );
+    }
+    rsvps.slice(0, RSVP_GUEST_SLOTS.length).forEach((r, idx) => {
+      const [gx, gy] = RSVP_GUEST_SLOTS[idx];
+      actors.push({
+        name: r.avatar_key || "guest_man_batik",
+        x: gx,
+        y: gy,
+        layer: "actor",
+      });
+      const bob = reduced ? 0 : Math.sin(tick / 12 + idx) * 1.5;
+      overlays.push({
+        name: idx % 2 === 0 ? "emote_heart" : "emote_smile",
+        x: gx + 2,
+        y: gy - 16 + bob,
+        layer: "overlay",
+      });
+    });
+  }
+
+  actors.push(
+    {
+      name: `groom_${attireStyle}_${walkDir}`,
+      x: 100,
+      y: coupleY,
+      frame: coupleFrame,
+      layer: "actor",
+    },
+    {
+      name: `bride_${attireStyle}_${walkDir}`,
+      x: 122,
+      y: coupleY,
+      frame: coupleFrame,
+      layer: "actor",
+    },
+    {
+      name: companionPet || "pet_bunny_ringbearer",
+      x: 111,
+      y: coupleY + 36,
+      frame: petFrame,
+      layer: "actor",
+    }
+  );
+
+  overlays.push({
+    name: "emote_heart",
+    x: 112,
+    y: coupleY - 19 + (reduced ? 0 : Math.sin(tick / 10) * 1.5),
+    layer: "overlay",
+  });
+
+  const feetY = (sprite: SceneSprite) => {
+    const meta = getAssetMeta(sprite.name);
+    return sprite.y + meta.height / meta.scale;
+  };
+  actors.sort((a, b) => feetY(a) - feetY(b));
+
+  return [...floors, ...actors, ...overlays];
+}
+
 export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
   bundle,
   chapter,
