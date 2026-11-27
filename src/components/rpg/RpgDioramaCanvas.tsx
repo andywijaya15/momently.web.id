@@ -1000,9 +1000,9 @@ export const RpgDioramaCanvas: React.FC<RpgDioramaCanvasProps> = ({
           setQmapOverlayVars("0%", "0%", "100%", "100%");
         } else {
           const isPortrait = cssW < cssH;
-          const topSafe = cssH < 560 ? 74 : cssW <= 560 ? 112 : 102;
-          const botSafe = cssH < 560 ? 118 : cssW <= 640 ? 204 : 138;
-          const availH = Math.max(220, cssH - topSafe - botSafe);
+          const topSafe = cssH < 560 ? 86 : cssW <= 560 ? 134 : 116;
+          const botSafe = cssH < 560 ? 132 : cssW <= 640 ? 236 : 138;
+          const availH = Math.max(210, cssH - topSafe - botSafe);
           const uniformCssScale = isPortrait
             ? Math.min(cssW / 208, availH / QUEST_MAP_LOGICAL_H)
             : Math.min(cssW / QUEST_MAP_LOGICAL_W, availH / QUEST_MAP_LOGICAL_H);

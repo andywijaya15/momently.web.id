@@ -1398,7 +1398,7 @@ a {
   .rpg-controls-hud {
     left: 10px;
     right: 10px;
-    bottom: 204px;
+    bottom: 240px;
   }
   .rpg-dpad {
     grid-template-columns: repeat(3, 44px);
