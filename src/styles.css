@@ -95,15 +95,125 @@ a {
   position: relative;
   z-index: 4;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: linear-gradient(180deg, rgba(12, 15, 24, 0.86) 0%, rgba(12, 15, 24, 0.45) 100%);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 14px 6px;
+  background: linear-gradient(180deg, rgba(12, 15, 24, 0.9) 0%, rgba(12, 15, 24, 0.5) 100%);
   border-bottom: 1.5px solid var(--border-gold);
   font-family: var(--font-pixel);
   font-size: 9px;
   color: var(--gold);
+}
+.rpg-public-hud-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.rpg-matrimony-hud {
+  align-self: center;
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  background: linear-gradient(180deg, #fff5dc 0%, #f1d9a2 100%);
+  color: #3d2115;
+  border: 2px solid #7c4d25;
+  box-shadow: inset 0 0 0 1.5px #fff8e6, 0 4px 12px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+}
+.rpg-hud-portrait {
+  width: 36px;
+  height: 36px;
+  background: #22293e;
+  border: 2px solid #7c4d25;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rpg-hud-portrait img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.rpg-matrimony-center {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.rpg-matrimony-title {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  color: #4a1e16;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.rpg-love-meter {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.rpg-love-track {
+  height: 9px;
+  background: #462a1d;
+  border: 1.5px solid #2b1810;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.rpg-love-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.rpg-love-pink {
+  width: 82%;
+  background: linear-gradient(90deg, #f472b6 0%, #fb7185 100%);
+}
+.rpg-love-green {
+  width: 78%;
+  margin-left: auto;
+  background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+}
+.rpg-love-heart {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.rpg-level-ribbon {
+  background: #7a1f2b;
+  color: #fff6d9;
+  border: 1px solid #f3c969;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.rpg-player-compact .rpg-matrimony-hud {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  max-width: none;
+  padding: 4px 10px;
 }
 .rpg-public-hud-right {
   display: flex;
@@ -205,8 +315,27 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+.rpg-narrator-portrait {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  background: #231926;
+  border: 2.5px solid #7c4d25;
+  box-shadow: inset 0 0 0 1.5px #f3c969;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.rpg-narrator-portrait img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 .rpg-narrator-copy {
   min-width: 0;
@@ -222,8 +351,37 @@ a {
 .rpg-narrator-text {
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--parchment-ink);
+}
+.rpg-narrator-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.rpg-choice-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1.5px solid #5c3317;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rpg-choice-a {
+  background: #fce7f3;
+  color: #831843;
+  border-color: #be185d;
+}
+.rpg-choice-b {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #059669;
+}
+.rpg-choice-btn:hover {
+  filter: brightness(0.96);
 }
 .rpg-narrator-next-btn {
   flex-shrink: 0;
@@ -391,7 +549,7 @@ a {
 }
 
 @media (max-width: 560px) {
-  .rpg-public-hud {
+  .rpg-public-hud-bar {
     flex-wrap: wrap;
     row-gap: 6px;
   }
@@ -410,6 +568,34 @@ a {
     flex: 1 1 auto;
     min-width: 0;
     max-width: none;
+  }
+  .rpg-matrimony-hud {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .rpg-hud-portrait {
+    width: 30px;
+    height: 30px;
+  }
+  .rpg-hud-portrait img {
+    width: 26px;
+    height: 26px;
+  }
+  .rpg-matrimony-title {
+    font-size: 10px;
+  }
+  .rpg-level-ribbon {
+    font-size: 6px;
+    padding: 2px 6px;
+  }
+  .rpg-narrator-portrait {
+    width: 40px;
+    height: 40px;
+  }
+  .rpg-narrator-portrait img {
+    width: 34px;
+    height: 34px;
   }
 }
 

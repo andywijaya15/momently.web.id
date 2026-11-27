@@ -432,4 +432,35 @@ describe("InvitationPlayer Public Fullscreen Stage, Modal, Gallery & Compact Pre
     // Wishes pin remains available so guests can leave the first wish
     expect(screen.getByRole("button", { name: "Buku Tamu & Doa" })).toBeTruthy();
   });
+
+  it("renders Yuvite-style LEVEL: MATRIMONY love-meter HUD, speaker portrait in RPG dialog, and A/B dialog choices", () => {
+    const { container } = render(
+      <InvitationPlayer bundle={DEMO_BUNDLE} guestName="Budi & Keluarga" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Buka undangan/i }));
+
+    // Top HUD shows LEVEL: MATRIMONY ribbon & love meter
+    expect(screen.getByText(/LEVEL:\s*MATRIMONY/i)).toBeTruthy();
+    expect(container.querySelector(".rpg-love-meter")).not.toBeNull();
+    expect(container.querySelectorAll(".rpg-hud-portrait").length).toBe(2);
+
+    // Bottom RPG dialog has speaker portrait frame and A / B quick choice buttons
+    expect(container.querySelector(".rpg-narrator-portrait")).not.toBeNull();
+    const choiceA = screen.getByRole("button", { name: /Ⓐ/i });
+    const choiceB = screen.getByRole("button", { name: /Ⓑ/i });
+    expect(choiceA).toBeTruthy();
+    expect(choiceB).toBeTruthy();
+
+    // Clicking choice A opens RSVP modal (or active proximity zone)
+    const dialog = container.querySelector("dialog.rpg-detail-dialog") as HTMLDialogElement;
+    fireEvent.click(choiceA);
+    expect(dialog.open).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    expect(dialog.open).toBe(false);
+
+    // Clicking choice B opens Acara / Denah modal when events exist
+    fireEvent.click(choiceB);
+    expect(dialog.open).toBe(true);
+    expect(within(dialog).getAllByText(/Buka Google Maps/i).length).toBeGreaterThan(0);
+  });
 });

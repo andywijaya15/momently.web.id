@@ -7,6 +7,7 @@ import {
   formatIndonesianDate,
   getChapterDialog,
   type QuestMapDestination,
+  type QuestMapZone,
 } from "./RpgDioramaCanvas";
 import { GUEST_AVATAR_OPTIONS, getAssetMeta } from "../../lib/assets";
 import { sharedMusicBox } from "../../lib/audio";
@@ -52,6 +53,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
 }) => {
   const [chapter, setChapter] = useState<number>(0);
   const [sceneMode, setSceneMode] = useState<"map" | "venue">("venue");
+  const [activeZone, setActiveZone] = useState<QuestMapZone | null>(null);
   const [wishIndex, setWishIndex] = useState<number>(0);
   const [openDetail, setOpenDetail] = useState<number | null>(null);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
@@ -152,6 +154,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const handleOpenInvitation = () => {
     setChapter(1);
     setSceneMode("map");
+    setActiveZone(null);
     setOpenDetail(null);
     setSelectedPhotoId(null);
     sharedMusicBox.start(inv.music_theme, inv.music_url);
@@ -300,6 +303,68 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
   const activeWish =
     wishRsvps.length > 0 ? wishRsvps[wishIndex % wishRsvps.length] : null;
   const primaryEvent = bundle.events[0] || null;
+  const attireKey = inv.attire_style === "modern" ? "modern" : "adat";
+  const brideSpriteUrl =
+    inv.bride_photo_url || getAssetMeta(`bride_${attireKey}_walk_down`).png;
+  const groomSpriteUrl =
+    inv.groom_photo_url || getAssetMeta(`groom_${attireKey}_walk_down`).png;
+
+  const speakerPortraitUrl = (() => {
+    if (activeZone) {
+      if (activeZone.id === "pendopo") return getAssetMeta("crew_coordinator_hijab").png;
+      if (activeZone.id === "couple") return brideSpriteUrl;
+      if (activeZone.id === "wishes") return getAssetMeta("guest_man_batik").png;
+      return getAssetMeta("gift_chest_open").png;
+    }
+    switch (chapter) {
+      case 1:
+        return brideSpriteUrl;
+      case 2:
+        return getAssetMeta("crew_coordinator_hijab").png;
+      case 3:
+        return groomSpriteUrl;
+      case 4:
+        return getAssetMeta("crew_photographer").png;
+      case 5:
+        return getAssetMeta("guest_man_batik").png;
+      case 6:
+        return getAssetMeta("gift_chest_open").png;
+      default:
+        return getAssetMeta("crew_emcee").png;
+    }
+  })();
+
+  const renderMatrimonyHud = () => (
+    <div className="rpg-matrimony-hud" aria-label="Status Petualangan Pernikahan">
+      <div className="rpg-hud-portrait">
+        <img src={brideSpriteUrl} alt={brideDisplay} />
+      </div>
+      <div className="rpg-matrimony-center">
+        <div className="rpg-matrimony-title">
+          {brideDisplay} &amp; {groomDisplay} 🌸 ({formatIndonesianDate(inv.wedding_date)})
+        </div>
+        <div className="rpg-love-meter" aria-hidden="true">
+          <div className="rpg-love-track">
+            <span className="rpg-love-fill rpg-love-pink" />
+          </div>
+          <img
+            src={getAssetMeta("emote_heart").png}
+            alt=""
+            className="rpg-love-heart"
+          />
+          <div className="rpg-love-track">
+            <span className="rpg-love-fill rpg-love-green" />
+          </div>
+        </div>
+        <div className="rpg-level-ribbon">
+          LEVEL: MATRIMONY{activeZone ? ` • ${activeZone.label}` : ""}
+        </div>
+      </div>
+      <div className="rpg-hud-portrait">
+        <img src={groomSpriteUrl} alt={groomDisplay} />
+      </div>
+    </div>
+  );
 
   useEffect(() => {
     setWishIndex(0);
@@ -898,6 +963,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               <span>{bgmOn ? "BGM ON" : "BGM OFF"}</span>
             </button>
           </div>
+          {chapter > 0 && renderMatrimonyHud()}
 
           <div
             className="rpg-stage-viewport"
@@ -911,6 +977,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
               mode="compact"
               sceneMode={activeSceneMode}
               mapDestination={mapDestination}
+              onProximityZoneChange={setActiveZone}
             />
 
             {chapter === 0 && (
@@ -1016,6 +1083,7 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
           mode="public"
           sceneMode={activeSceneMode}
           mapDestination={mapDestination}
+          onProximityZoneChange={setActiveZone}
         />
       </div>
 
@@ -1049,46 +1117,49 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
       {/* TOP HUD */}
       {chapter > 0 && (
         <header className="rpg-public-hud">
-          <div className="rpg-hud-couple">
-            <img
-              src={getAssetMeta("icon_rings").png}
-              alt=""
-              className="pixel-icon-sm"
-            />
-            <span>
-              {brideDisplay} &amp; {groomDisplay}
-            </span>
-          </div>
-          <div className="rpg-public-hud-right">
-            <span className="rpg-hud-guest">👤 {guestName}</span>
-            <button
-              type="button"
-              className="rpg-hud-scene-btn"
-              onClick={handleToggleSceneMode}
-            >
+          <div className="rpg-public-hud-bar">
+            <div className="rpg-hud-couple">
               <img
-                src={getAssetMeta("icon_map").png}
+                src={getAssetMeta("icon_rings").png}
                 alt=""
                 className="pixel-icon-sm"
               />
               <span>
-                {sceneMode === "map" ? "🏛 Pelaminan" : "🗺 Peta Quest"}
+                {brideDisplay} &amp; {groomDisplay}
               </span>
-            </button>
-            <button
-              type="button"
-              className="rpg-hud-audio-btn"
-              onClick={handleToggleMusic}
-              aria-pressed={bgmOn}
-            >
-              <img
-                src={getAssetMeta("icon_music").png}
-                alt=""
-                className="pixel-icon-sm"
-              />
-              <span>{bgmOn ? "Musik ON" : "Musik OFF"}</span>
-            </button>
+            </div>
+            <div className="rpg-public-hud-right">
+              <span className="rpg-hud-guest">👤 {guestName}</span>
+              <button
+                type="button"
+                className="rpg-hud-scene-btn"
+                onClick={handleToggleSceneMode}
+              >
+                <img
+                  src={getAssetMeta("icon_map").png}
+                  alt=""
+                  className="pixel-icon-sm"
+                />
+                <span>
+                  {sceneMode === "map" ? "🏛 Pelaminan" : "🗺 Peta Quest"}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="rpg-hud-audio-btn"
+                onClick={handleToggleMusic}
+                aria-pressed={bgmOn}
+              >
+                <img
+                  src={getAssetMeta("icon_music").png}
+                  alt=""
+                  className="pixel-icon-sm"
+                />
+                <span>{bgmOn ? "Musik ON" : "Musik OFF"}</span>
+              </button>
+            </div>
           </div>
+          {renderMatrimonyHud()}
         </header>
       )}
 
@@ -1124,9 +1195,38 @@ export const InvitationPlayer: React.FC<InvitationPlayerProps> = ({
       {chapter > 0 && (
         <div className="rpg-public-narrator">
           <div className="rpg-narrator-box">
+            <div className="rpg-narrator-portrait">
+              <img src={speakerPortraitUrl} alt={activeDialog.speaker} />
+            </div>
             <div className="rpg-narrator-copy">
-              <span className="rpg-narrator-speaker">{activeDialog.speaker}</span>
-              <p className="rpg-narrator-text">{activeDialog.text}</p>
+              <span className="rpg-narrator-speaker">
+                {activeZone ? activeZone.label : activeDialog.speaker}
+              </span>
+              <p className="rpg-narrator-text">
+                {activeZone
+                  ? `Dekat ${activeZone.label.replace("AREA: ", "")} — tekan 'A' untuk ${activeZone.actionLabel.toLowerCase()}!`
+                  : activeDialog.text}
+              </p>
+              <div className="rpg-narrator-choices">
+                <button
+                  type="button"
+                  className="rpg-choice-btn rpg-choice-a"
+                  onClick={(e) =>
+                    handleOpenDetail(activeZone ? activeZone.chapter : 5, e.currentTarget)
+                  }
+                >
+                  {activeZone ? `Ⓐ ${activeZone.actionLabel}` : "Ⓐ Konfirmasi Hadir (RSVP)"}
+                </button>
+                <button
+                  type="button"
+                  className="rpg-choice-btn rpg-choice-b"
+                  onClick={(e) =>
+                    handleOpenDetail(bundle.events.length > 0 ? 2 : 1, e.currentTarget)
+                  }
+                >
+                  {bundle.events.length > 0 ? "Ⓑ Lihat Denah & Acara" : "Ⓑ Profil Mempelai"}
+                </button>
+              </div>
             </div>
             <button
               type="button"
