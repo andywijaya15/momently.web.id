@@ -2159,6 +2159,118 @@ a {
   margin-bottom: 8px;
 }
 
+.dashboard-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.dashboard-section-header label {
+  margin-bottom: 0;
+}
+
+.dashboard-starter-bar {
+  background: #101420;
+  border: 1px solid #323c59;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.dashboard-starter-bar .dashboard-field-hint {
+  margin-top: 0;
+  flex: 1 1 200px;
+}
+
+.dashboard-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #141928;
+  color: var(--gold);
+  border: 1.5px dashed var(--border-gold);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+}
+
+.dashboard-toggle-btn:hover:not(:disabled) {
+  background: rgba(243, 201, 105, 0.12);
+  border-color: var(--gold);
+}
+
+.dashboard-optional-panel {
+  border-left: 2px solid var(--border-gold);
+  padding-left: 12px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
+.dashboard-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.dashboard-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dashboard-btn-link-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-btn-link-danger:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.65);
+}
+
+.dashboard-empty-note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: #101420;
+  border: 1px dashed #323c59;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-add-btn {
+  margin-top: 2px;
+}
+
+.dashboard-shipping-wrap {
+  margin-top: 10px;
+}
+
 .dashboard-guest-add-row {
   display: flex;
   gap: 8px;
@@ -2409,5 +2521,10 @@ a {
   .dashboard-form-row-2-1,
   .dashboard-form-row-3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-reset-btn,
+  .dashboard-toggle-btn {
+    width: 100%;
   }
 }

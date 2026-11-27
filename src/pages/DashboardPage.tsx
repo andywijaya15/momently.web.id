@@ -7,10 +7,14 @@ import {
   VENUE_OPTIONS,
   getAssetMeta,
 } from "../lib/assets";
+import { deriveCoupleSlug, deriveNickname } from "../lib/couple-autofill";
 import type {
   AttireStyle,
   CompanionPetKey,
+  EventItem,
+  GiftAccountItem,
   InvitationBundle,
+  LoveStoryItem,
   MusicTheme,
   UserRecord,
   VenueBgKey,
@@ -50,6 +54,13 @@ const MUSIC_OPTIONS: ReadonlyArray<{ key: MusicTheme; label: string }> = [
   { key: "romantis", label: "Biola & Gramofon Romantis" },
 ];
 
+const PRESET_ONLY_KEYS = new Set([
+  "venue_bg",
+  "attire_style",
+  "companion_pet",
+  "music_theme",
+]);
+
 function checkMobileViewport(): boolean {
   if (typeof window === "undefined") return false;
   if (typeof window.matchMedia === "function") {
@@ -58,18 +69,56 @@ function checkMobileViewport(): boolean {
   return window.innerWidth <= 980;
 }
 
-function createBlankStarterBundle(): InvitationBundle {
+function createBlankStarterBundle(
+  presets?: Pick<
+    InvitationBundle["invitation"],
+    "venue_bg" | "attire_style" | "companion_pet" | "music_theme"
+  >,
+  slug = ""
+): InvitationBundle {
   return {
-    ...DEMO_BUNDLE,
     invitation: {
       ...DEMO_BUNDLE.invitation,
+      ...(presets ?? {}),
       id: "",
       user_id: "",
-      slug: "",
+      slug,
       status: "draft",
+      groom_name: "",
+      groom_nickname: "",
+      groom_parents: "",
+      groom_instagram: "",
+      groom_photo_url: null,
+      bride_name: "",
+      bride_nickname: "",
+      bride_parents: "",
+      bride_instagram: "",
+      bride_photo_url: null,
+      wedding_date: "2026-12-20",
+      opening_quote: "",
+      dress_code: "",
+      livestream_url: null,
+      shuttle_info: null,
       published_at: null,
       views_count: 0,
     },
+    events: [
+      {
+        id: "evt-new-1",
+        invitation_id: "",
+        title: "Akad / Pemberkatan",
+        event_date: "2026-12-20",
+        start_time: "09:00 WIB",
+        end_time: "",
+        venue_name: "",
+        address: "",
+        map_url: "",
+        sort_order: 0,
+      },
+    ],
+    love_stories: [],
+    gallery_photos: [],
+    gift_accounts: [],
     guests: [],
     rsvps: [],
   };
@@ -118,6 +167,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [brokenVenueImgs, setBrokenVenueImgs] = useState<Record<string, boolean>>({});
   const [isMobileLayout, setIsMobileLayout] = useState<boolean>(checkMobileViewport);
   const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
+  const [showOptionalCoupleDetails, setShowOptionalCoupleDetails] = useState(false);
+  const [draftShippingAddress, setDraftShippingAddress] = useState("");
 
   const sessionEpochRef = useRef(0);
   const bundleSourceRef = useRef<"demo" | "account">("demo");
@@ -125,7 +176,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const loadAbortRef = useRef<AbortController | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
 
+  const hasEditedContentRef = useRef(false);
   const hasEditedSlugRef = useRef(false);
+  const brideNickTouchedRef = useRef(false);
+  const groomNickTouchedRef = useRef(false);
+  const slugTouchedRef = useRef(false);
+  const lastAutoSlugRef = useRef("");
   const editScrollYRef = useRef(0);
   const prevMobilePaneRef = useRef<"edit" | "preview">("edit");
   const pendingFocusRef = useRef<"slug" | "email" | null>(null);
@@ -134,6 +190,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const guestNameInputRef = useRef<HTMLInputElement | null>(null);
   const guestMenuBtnRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const guestMenuWrapRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
+
+  const resetContentTracking = useCallback((keepSlugEdited = false) => {
+    hasEditedContentRef.current = false;
+    hasEditedSlugRef.current = keepSlugEdited;
+    brideNickTouchedRef.current = false;
+    groomNickTouchedRef.current = false;
+    slugTouchedRef.current = keepSlugEdited;
+    lastAutoSlugRef.current = "";
+  }, []);
+
+  const syncTrackingFromSaved = useCallback((savedBundle: InvitationBundle) => {
+    hasEditedContentRef.current = false;
+    hasEditedSlugRef.current = false;
+    brideNickTouchedRef.current = Boolean(savedBundle.invitation.bride_nickname.trim());
+    groomNickTouchedRef.current = Boolean(savedBundle.invitation.groom_nickname.trim());
+    slugTouchedRef.current = Boolean(savedBundle.invitation.slug.trim());
+    lastAutoSlugRef.current = "";
+  }, []);
 
   const cancelInFlightRequests = useCallback(() => {
     sessionEpochRef.current += 1;
@@ -190,6 +264,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           bundleSourceRef.current = "account";
           setBundle(recovery.bundle);
           setSavedMeta(recovery.savedMeta);
+          setDraftShippingAddress(
+            recovery.bundle.gift_accounts[0]?.shipping_address ?? ""
+          );
+          if (recovery.savedMeta) {
+            slugTouchedRef.current = true;
+          }
           setAccountLoadState("ready");
           setStatusBanner({
             tone: "info",
@@ -224,7 +304,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           status: fullBundle.invitation.status,
           slug: fullBundle.invitation.slug,
         });
-        hasEditedSlugRef.current = false;
+        setDraftShippingAddress(
+          fullBundle.gift_accounts[0]?.shipping_address ?? ""
+        );
+        syncTrackingFromSaved(fullBundle);
         setAccountLoadState("ready");
       } else {
         if (
@@ -236,6 +319,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           bundleSourceRef.current = "account";
           setBundle(recovery.bundle);
           setSavedMeta(null);
+          setDraftShippingAddress(
+            recovery.bundle.gift_accounts[0]?.shipping_address ?? ""
+          );
           setAccountLoadState("ready");
           setStatusBanner({
             tone: "info",
@@ -248,17 +334,46 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         setSavedMeta(null);
         if (bundleSourceRef.current === "account") {
           setBundle(createBlankStarterBundle());
-          hasEditedSlugRef.current = false;
+          setDraftShippingAddress("");
+          setShowOptionalCoupleDetails(false);
+          resetContentTracking(false);
+        } else if (!hasEditedContentRef.current) {
+          const keepSlug = hasEditedSlugRef.current;
+          setBundle((prev) =>
+            createBlankStarterBundle(
+              {
+                venue_bg: prev.invitation.venue_bg,
+                attire_style: prev.invitation.attire_style,
+                companion_pet: prev.invitation.companion_pet,
+                music_theme: prev.invitation.music_theme,
+              },
+              keepSlug ? prev.invitation.slug : ""
+            )
+          );
+          setDraftShippingAddress("");
+          setShowOptionalCoupleDetails(false);
+          resetContentTracking(keepSlug);
         } else {
-          setBundle((prev) => ({
-            ...prev,
-            invitation: {
-              ...prev.invitation,
-              id: "",
-              status: "draft",
-              slug: hasEditedSlugRef.current ? prev.invitation.slug : "",
-            },
-          }));
+          setBundle((prev) => {
+            const keepAutoSlug =
+              lastAutoSlugRef.current !== "" &&
+              prev.invitation.slug === lastAutoSlugRef.current;
+            const nextSlug =
+              hasEditedSlugRef.current || keepAutoSlug ? prev.invitation.slug : "";
+            if (!hasEditedSlugRef.current && !keepAutoSlug) {
+              slugTouchedRef.current = false;
+              lastAutoSlugRef.current = "";
+            }
+            return {
+              ...prev,
+              invitation: {
+                ...prev.invitation,
+                id: "",
+                status: "draft",
+                slug: nextSlug,
+              },
+            };
+          });
         }
         bundleSourceRef.current = "account";
         setAccountLoadState("ready");
@@ -273,7 +388,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         text: "Tidak dapat terhubung ke server untuk memuat data akun.",
       });
     }
-  }, []);
+  }, [resetContentTracking, syncTrackingFromSaved]);
 
   useEffect(() => {
     const startEpoch = sessionEpochRef.current;
@@ -408,7 +523,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     setSavedMeta(null);
     setAccountLoadState("idle");
     setBundle(DEMO_BUNDLE);
-    hasEditedSlugRef.current = false;
+    resetContentTracking(false);
+    setShowOptionalCoupleDetails(false);
+    setDraftShippingAddress("");
     setStatusBanner(null);
     setFailedSaveTarget(null);
     setNewGuestName("");
@@ -419,11 +536,281 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const updateInv = (patch: Partial<InvitationBundle["invitation"]>) => {
     if ("slug" in patch) {
       hasEditedSlugRef.current = true;
+      slugTouchedRef.current = true;
+    }
+    if (
+      Object.keys(patch).some(
+        (k) => k !== "slug" && !PRESET_ONLY_KEYS.has(k)
+      )
+    ) {
+      hasEditedContentRef.current = true;
     }
     setBundle((prev) => ({
       ...prev,
       invitation: { ...prev.invitation, ...patch },
     }));
+  };
+
+  const handleResetToBlank = () => {
+    resetContentTracking(false);
+    setShowOptionalCoupleDetails(false);
+    setDraftShippingAddress("");
+    setBundle((prev) =>
+      createBlankStarterBundle({
+        venue_bg: prev.invitation.venue_bg,
+        attire_style: prev.invitation.attire_style,
+        companion_pet: prev.invitation.companion_pet,
+        music_theme: prev.invitation.music_theme,
+      })
+    );
+  };
+
+  const handleCoupleNameChange = (side: "bride" | "groom", fullName: string) => {
+    hasEditedContentRef.current = true;
+    const prevAutoSlug = lastAutoSlugRef.current;
+    setBundle((prev) => {
+      const curr = prev.invitation;
+      const nextBrideName = side === "bride" ? fullName : curr.bride_name;
+      const nextGroomName = side === "groom" ? fullName : curr.groom_name;
+      const nextBrideNick =
+        side === "bride" && !brideNickTouchedRef.current
+          ? deriveNickname(fullName)
+          : curr.bride_nickname;
+      const nextGroomNick =
+        side === "groom" && !groomNickTouchedRef.current
+          ? deriveNickname(fullName)
+          : curr.groom_nickname;
+
+      const canAutoSlug =
+        !slugTouchedRef.current &&
+        !savedMeta &&
+        (curr.slug === "" || curr.slug === prevAutoSlug);
+      const nextSlug = canAutoSlug
+        ? deriveCoupleSlug(nextBrideNick, nextGroomNick)
+        : curr.slug;
+      if (canAutoSlug) {
+        lastAutoSlugRef.current = nextSlug;
+      }
+
+      return {
+        ...prev,
+        invitation: {
+          ...curr,
+          bride_name: nextBrideName,
+          bride_nickname: nextBrideNick,
+          groom_name: nextGroomName,
+          groom_nickname: nextGroomNick,
+          slug: nextSlug,
+        },
+      };
+    });
+  };
+
+  const handleCoupleNicknameChange = (
+    side: "bride" | "groom",
+    nickname: string
+  ) => {
+    hasEditedContentRef.current = true;
+    if (side === "bride") {
+      brideNickTouchedRef.current = true;
+    } else {
+      groomNickTouchedRef.current = true;
+    }
+    const prevAutoSlug = lastAutoSlugRef.current;
+    setBundle((prev) => {
+      const curr = prev.invitation;
+      const nextBrideNick = side === "bride" ? nickname : curr.bride_nickname;
+      const nextGroomNick = side === "groom" ? nickname : curr.groom_nickname;
+      const shouldSyncAutoSlug =
+        !slugTouchedRef.current &&
+        !savedMeta &&
+        prevAutoSlug !== "" &&
+        curr.slug === prevAutoSlug;
+      const nextSlug = shouldSyncAutoSlug
+        ? deriveCoupleSlug(nextBrideNick, nextGroomNick)
+        : curr.slug;
+      if (shouldSyncAutoSlug) {
+        lastAutoSlugRef.current = nextSlug;
+      }
+      return {
+        ...prev,
+        invitation: {
+          ...curr,
+          bride_nickname: nextBrideNick,
+          groom_nickname: nextGroomNick,
+          slug: nextSlug,
+        },
+      };
+    });
+  };
+
+  const handleWeddingDateChange = (nextDate: string) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => {
+      const prevDate = prev.invitation.wedding_date;
+      return {
+        ...prev,
+        invitation: { ...prev.invitation, wedding_date: nextDate },
+        events: prev.events.map((ev) =>
+          ev.event_date === prevDate || !ev.event_date
+            ? { ...ev, event_date: nextDate }
+            : ev
+        ),
+      };
+    });
+  };
+
+  const handleEventFieldChange = (idx: number, patch: Partial<EventItem>) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      events: prev.events.map((ev, i) => (i === idx ? { ...ev, ...patch } : ev)),
+    }));
+  };
+
+  const handleAddEvent = () => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      events: [
+        ...prev.events,
+        {
+          id: `evt-new-${Date.now()}-${prev.events.length}`,
+          invitation_id: prev.invitation.id,
+          title: prev.events.length === 0 ? "Akad / Pemberkatan" : "Resepsi",
+          event_date: prev.invitation.wedding_date || "2026-12-20",
+          start_time: prev.events.length === 0 ? "09:00 WIB" : "11:00 WIB",
+          end_time: "",
+          venue_name: "",
+          address: "",
+          map_url: "",
+          sort_order: prev.events.length,
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveEvent = (idx: number) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      events: prev.events
+        .filter((_, i) => i !== idx)
+        .map((ev, i) => ({ ...ev, sort_order: i })),
+    }));
+  };
+
+  const handleStoryFieldChange = (
+    idx: number,
+    patch: Partial<LoveStoryItem>
+  ) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      love_stories: prev.love_stories.map((st, i) =>
+        i === idx ? { ...st, ...patch } : st
+      ),
+    }));
+  };
+
+  const handleAddLoveStory = () => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      love_stories: [
+        ...prev.love_stories,
+        {
+          id: `ls-new-${Date.now()}-${prev.love_stories.length}`,
+          invitation_id: prev.invitation.id,
+          period: "",
+          title: "",
+          story: "",
+          sort_order: prev.love_stories.length,
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveLoveStory = (idx: number) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      love_stories: prev.love_stories
+        .filter((_, i) => i !== idx)
+        .map((st, i) => ({ ...st, sort_order: i })),
+    }));
+  };
+
+  const handleGiftFieldChange = (
+    idx: number,
+    patch: Partial<GiftAccountItem>
+  ) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      gift_accounts: prev.gift_accounts.map((g, i) =>
+        i === idx ? { ...g, ...patch } : g
+      ),
+    }));
+  };
+
+  const handleShippingAddressChange = (nextVal: string) => {
+    hasEditedContentRef.current = true;
+    setDraftShippingAddress(nextVal);
+    setBundle((prev) => {
+      if (prev.gift_accounts.length === 0) return prev;
+      const next = [...prev.gift_accounts];
+      next[0] = {
+        ...next[0],
+        shipping_address: nextVal ? nextVal : null,
+      };
+      return { ...prev, gift_accounts: next };
+    });
+  };
+
+  const handleAddGiftAccount = () => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => ({
+      ...prev,
+      gift_accounts: [
+        ...prev.gift_accounts,
+        {
+          id: `gift-new-${Date.now()}-${prev.gift_accounts.length}`,
+          invitation_id: prev.invitation.id,
+          bank_name: "",
+          account_number: "",
+          account_holder: "",
+          qris_url: null,
+          shipping_address:
+            prev.gift_accounts.length === 0
+              ? draftShippingAddress.trim()
+                ? draftShippingAddress
+                : null
+              : prev.gift_accounts[0]?.shipping_address ?? null,
+          sort_order: prev.gift_accounts.length,
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveGiftAccount = (idx: number) => {
+    hasEditedContentRef.current = true;
+    setBundle((prev) => {
+      const prevAddr =
+        prev.gift_accounts[0]?.shipping_address ?? (draftShippingAddress || null);
+      const remaining = prev.gift_accounts
+        .filter((_, i) => i !== idx)
+        .map((g, i) => ({ ...g, sort_order: i }));
+      if (
+        remaining.length > 0 &&
+        idx === 0 &&
+        !remaining[0].shipping_address &&
+        prevAddr
+      ) {
+        remaining[0] = { ...remaining[0], shipping_address: prevAddr };
+      }
+      return { ...prev, gift_accounts: remaining };
+    });
   };
 
   const handleSave = async (targetStatus: "draft" | "published") => {
@@ -494,7 +881,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           status: saved.invitation.status,
           slug: saved.invitation.slug,
         });
-        hasEditedSlugRef.current = false;
+        setDraftShippingAddress(
+          saved.gift_accounts[0]?.shipping_address ?? ""
+        );
+        syncTrackingFromSaved(saved);
 
         const message =
           targetStatus === "draft"
@@ -636,6 +1026,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     brideNick || groomNick
       ? `${brideNick || "Mempelai Wanita"} & ${groomNick || "Mempelai Pria"}`
       : "Undangan saya";
+  const shippingAddressValue =
+    bundle.gift_accounts.length > 0
+      ? bundle.gift_accounts[0].shipping_address ?? ""
+      : draftShippingAddress;
 
   const isPublished = Boolean(user && savedMeta?.status === "published");
   const isDraftOrNewAccount = Boolean(user && savedMeta?.status !== "published");
@@ -1030,71 +1424,35 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
             {step === 2 && (
               <div>
-                <div className="form-group">
-                  <label htmlFor="dash-groom-name">
-                    Nama lengkap &amp; panggilan mempelai pria
-                  </label>
-                  <div className="dashboard-form-row-2-1">
-                    <input
-                      id="dash-groom-name"
-                      type="text"
-                      placeholder="Nama lengkap mempelai pria"
-                      value={inv.groom_name}
-                      onChange={(e) => updateInv({ groom_name: e.target.value })}
-                      className="form-input"
-                    />
-                    <input
-                      type="text"
-                      aria-label="Nama panggilan mempelai pria"
-                      placeholder="Panggilan"
-                      value={inv.groom_nickname}
-                      onChange={(e) =>
-                        updateInv({ groom_nickname: e.target.value })
-                      }
-                      className="form-input"
-                    />
+                {!savedMeta && (
+                  <div className="dashboard-section-header dashboard-starter-bar">
+                    <span className="dashboard-field-hint">
+                      Kamu bisa mengedit langsung atau mulai dengan formulir kosong.
+                    </span>
+                    <button
+                      type="button"
+                      className="dash-btn-secondary dashboard-reset-btn"
+                      onClick={handleResetToBlank}
+                    >
+                      Mulai dari kosong
+                    </button>
                   </div>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="dash-groom-parents">
-                    Orang tua &amp; Instagram mempelai pria
-                  </label>
-                  <div className="dashboard-form-row-2-1">
-                    <input
-                      id="dash-groom-parents"
-                      type="text"
-                      placeholder="Nama orang tua mempelai pria"
-                      value={inv.groom_parents}
-                      onChange={(e) =>
-                        updateInv({ groom_parents: e.target.value })
-                      }
-                      className="form-input"
-                    />
-                    <input
-                      type="text"
-                      aria-label="Instagram mempelai pria"
-                      placeholder="@instagram"
-                      value={inv.groom_instagram}
-                      onChange={(e) =>
-                        updateInv({ groom_instagram: e.target.value })
-                      }
-                      className="form-input"
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div className="form-group">
                   <label htmlFor="dash-bride-name">
-                    Nama lengkap &amp; panggilan mempelai wanita
+                    Mempelai wanita (nama lengkap &amp; panggilan)
                   </label>
                   <div className="dashboard-form-row-2-1">
                     <input
                       id="dash-bride-name"
                       type="text"
+                      aria-label="Nama lengkap mempelai wanita"
                       placeholder="Nama lengkap mempelai wanita"
                       value={inv.bride_name}
-                      onChange={(e) => updateInv({ bride_name: e.target.value })}
+                      onChange={(e) =>
+                        handleCoupleNameChange("bride", e.target.value)
+                      }
                       className="form-input"
                     />
                     <input
@@ -1103,7 +1461,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       placeholder="Panggilan"
                       value={inv.bride_nickname}
                       onChange={(e) =>
-                        updateInv({ bride_nickname: e.target.value })
+                        handleCoupleNicknameChange("bride", e.target.value)
                       }
                       className="form-input"
                     />
@@ -1111,27 +1469,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="dash-bride-parents">
-                    Orang tua &amp; Instagram mempelai wanita
+                  <label htmlFor="dash-groom-name">
+                    Mempelai pria (nama lengkap &amp; panggilan)
                   </label>
                   <div className="dashboard-form-row-2-1">
                     <input
-                      id="dash-bride-parents"
+                      id="dash-groom-name"
                       type="text"
-                      placeholder="Nama orang tua mempelai wanita"
-                      value={inv.bride_parents}
+                      aria-label="Nama lengkap mempelai pria"
+                      placeholder="Nama lengkap mempelai pria"
+                      value={inv.groom_name}
                       onChange={(e) =>
-                        updateInv({ bride_parents: e.target.value })
+                        handleCoupleNameChange("groom", e.target.value)
                       }
                       className="form-input"
                     />
                     <input
                       type="text"
-                      aria-label="Instagram mempelai wanita"
-                      placeholder="@instagram"
-                      value={inv.bride_instagram}
+                      aria-label="Nama panggilan mempelai pria"
+                      placeholder="Panggilan"
+                      value={inv.groom_nickname}
                       onChange={(e) =>
-                        updateInv({ bride_instagram: e.target.value })
+                        handleCoupleNicknameChange("groom", e.target.value)
                       }
                       className="form-input"
                     />
@@ -1139,110 +1498,223 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="dash-wedding-date">
-                    Tanggal pernikahan &amp; busana tamu
-                  </label>
-                  <div className="dashboard-form-row-2">
-                    <input
-                      id="dash-wedding-date"
-                      type="date"
-                      value={inv.wedding_date}
-                      onChange={(e) => updateInv({ wedding_date: e.target.value })}
-                      className="form-input"
-                    />
-                    <input
-                      type="text"
-                      aria-label="Anjuran busana tamu"
-                      placeholder="Dress code"
-                      value={inv.dress_code}
-                      onChange={(e) => updateInv({ dress_code: e.target.value })}
-                      className="form-input"
-                    />
-                  </div>
+                  <label htmlFor="dash-wedding-date">Tanggal pernikahan</label>
+                  <input
+                    id="dash-wedding-date"
+                    type="date"
+                    value={inv.wedding_date}
+                    onChange={(e) => handleWeddingDateChange(e.target.value)}
+                    className="form-input"
+                  />
                 </div>
 
                 <div className="form-group">
-                  <label>Rangkaian acara</label>
-                  {bundle.events.map((ev, idx) => (
-                    <div key={ev.id} className="dashboard-event-card">
-                      <div className="dashboard-form-row-3">
+                  <button
+                    type="button"
+                    className="dashboard-toggle-btn"
+                    aria-expanded={showOptionalCoupleDetails}
+                    aria-controls="dash-optional-couple-details"
+                    onClick={() =>
+                      setShowOptionalCoupleDetails((prev) => !prev)
+                    }
+                  >
+                    {showOptionalCoupleDetails
+                      ? "Sembunyikan orang tua & detail"
+                      : "+ Tambah orang tua & detail"}
+                  </button>
+                </div>
+
+                {showOptionalCoupleDetails && (
+                  <div
+                    id="dash-optional-couple-details"
+                    className="dashboard-optional-panel"
+                  >
+                    <div className="form-group">
+                      <label htmlFor="dash-bride-parents">
+                        Orang tua &amp; Instagram mempelai wanita
+                      </label>
+                      <div className="dashboard-form-row-2-1">
                         <input
+                          id="dash-bride-parents"
                           type="text"
-                          aria-label={`Nama acara ${idx + 1}`}
-                          placeholder="Nama acara"
-                          value={ev.title}
-                          onChange={(e) => {
-                            const next = [...bundle.events];
-                            next[idx] = { ...ev, title: e.target.value };
-                            setBundle({ ...bundle, events: next });
-                          }}
+                          placeholder="Nama orang tua mempelai wanita"
+                          value={inv.bride_parents}
+                          onChange={(e) =>
+                            updateInv({ bride_parents: e.target.value })
+                          }
                           className="form-input"
                         />
                         <input
                           type="text"
-                          aria-label={`Jam mulai acara ${idx + 1}`}
-                          placeholder="Mulai (08:30 WIB)"
-                          value={ev.start_time}
-                          onChange={(e) => {
-                            const next = [...bundle.events];
-                            next[idx] = { ...ev, start_time: e.target.value };
-                            setBundle({ ...bundle, events: next });
-                          }}
-                          className="form-input"
-                        />
-                        <input
-                          type="text"
-                          aria-label={`Jam selesai acara ${idx + 1}`}
-                          placeholder="Selesai (10:30 WIB)"
-                          value={ev.end_time}
-                          onChange={(e) => {
-                            const next = [...bundle.events];
-                            next[idx] = { ...ev, end_time: e.target.value };
-                            setBundle({ ...bundle, events: next });
-                          }}
-                          className="form-input"
-                        />
-                      </div>
-                      <div className="dashboard-form-row-2">
-                        <input
-                          type="text"
-                          aria-label={`Nama tempat acara ${idx + 1}`}
-                          placeholder="Nama tempat"
-                          value={ev.venue_name}
-                          onChange={(e) => {
-                            const next = [...bundle.events];
-                            next[idx] = { ...ev, venue_name: e.target.value };
-                            setBundle({ ...bundle, events: next });
-                          }}
-                          className="form-input"
-                        />
-                        <input
-                          type="text"
-                          aria-label={`Tautan peta acara ${idx + 1}`}
-                          placeholder="Tautan Google Maps"
-                          value={ev.map_url}
-                          onChange={(e) => {
-                            const next = [...bundle.events];
-                            next[idx] = { ...ev, map_url: e.target.value };
-                            setBundle({ ...bundle, events: next });
-                          }}
+                          aria-label="Instagram mempelai wanita"
+                          placeholder="@instagram"
+                          value={inv.bride_instagram}
+                          onChange={(e) =>
+                            updateInv({ bride_instagram: e.target.value })
+                          }
                           className="form-input"
                         />
                       </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="dash-groom-parents">
+                        Orang tua &amp; Instagram mempelai pria
+                      </label>
+                      <div className="dashboard-form-row-2-1">
+                        <input
+                          id="dash-groom-parents"
+                          type="text"
+                          placeholder="Nama orang tua mempelai pria"
+                          value={inv.groom_parents}
+                          onChange={(e) =>
+                            updateInv({ groom_parents: e.target.value })
+                          }
+                          className="form-input"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Instagram mempelai pria"
+                          placeholder="@instagram"
+                          value={inv.groom_instagram}
+                          onChange={(e) =>
+                            updateInv({ groom_instagram: e.target.value })
+                          }
+                          className="form-input"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label htmlFor="dash-dress-code">
+                        Anjuran busana tamu (opsional)
+                      </label>
                       <input
+                        id="dash-dress-code"
                         type="text"
-                        aria-label={`Alamat lengkap acara ${idx + 1}`}
-                        placeholder="Alamat lengkap"
-                        value={ev.address}
-                        onChange={(e) => {
-                          const next = [...bundle.events];
-                          next[idx] = { ...ev, address: e.target.value };
-                          setBundle({ ...bundle, events: next });
-                        }}
+                        aria-label="Anjuran busana tamu"
+                        placeholder="Contoh: Batik / Kebaya Nusantara"
+                        value={inv.dress_code}
+                        onChange={(e) =>
+                          updateInv({ dress_code: e.target.value })
+                        }
                         className="form-input"
                       />
                     </div>
-                  ))}
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <div className="dashboard-section-header">
+                    <label>Rangkaian acara</label>
+                  </div>
+                  {bundle.events.length === 0 ? (
+                    <p className="dashboard-empty-note">
+                      Belum ada rangkaian acara. Tambahkan acara jika ingin menampilkan jadwal.
+                    </p>
+                  ) : (
+                    bundle.events.map((ev, idx) => (
+                      <div key={ev.id} className="dashboard-event-card">
+                        <div className="dashboard-card-head">
+                          <span className="dashboard-card-title">
+                            Acara {idx + 1}
+                          </span>
+                          {bundle.events.length > 1 && (
+                            <button
+                              type="button"
+                              className="dashboard-btn-link-danger"
+                              onClick={() => handleRemoveEvent(idx)}
+                            >
+                              Hapus acara
+                            </button>
+                          )}
+                        </div>
+                        <div className="dashboard-form-row-3">
+                          <input
+                            type="text"
+                            aria-label={`Nama acara ${idx + 1}`}
+                            placeholder="Nama acara"
+                            value={ev.title}
+                            onChange={(e) =>
+                              handleEventFieldChange(idx, {
+                                title: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Jam mulai acara ${idx + 1}`}
+                            placeholder="Mulai (08:30 WIB)"
+                            value={ev.start_time}
+                            onChange={(e) =>
+                              handleEventFieldChange(idx, {
+                                start_time: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Jam selesai acara ${idx + 1}`}
+                            placeholder="Selesai (opsional)"
+                            value={ev.end_time}
+                            onChange={(e) =>
+                              handleEventFieldChange(idx, {
+                                end_time: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                        </div>
+                        <div className="dashboard-form-row-2">
+                          <input
+                            type="text"
+                            aria-label={`Nama tempat acara ${idx + 1}`}
+                            placeholder="Nama tempat"
+                            value={ev.venue_name}
+                            onChange={(e) =>
+                              handleEventFieldChange(idx, {
+                                venue_name: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Tautan peta acara ${idx + 1}`}
+                            placeholder="Tautan Google Maps"
+                            value={ev.map_url}
+                            onChange={(e) =>
+                              handleEventFieldChange(idx, {
+                                map_url: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          aria-label={`Alamat lengkap acara ${idx + 1}`}
+                          placeholder="Alamat lengkap"
+                          value={ev.address}
+                          onChange={(e) =>
+                            handleEventFieldChange(idx, {
+                              address: e.target.value,
+                            })
+                          }
+                          className="form-input"
+                        />
+                      </div>
+                    ))
+                  )}
+                  <button
+                    type="button"
+                    className="dash-btn-secondary dashboard-add-btn"
+                    onClick={handleAddEvent}
+                  >
+                    + Tambah acara
+                  </button>
                 </div>
               </div>
             )}
@@ -1250,10 +1722,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             {step === 3 && (
               <div>
                 <div className="form-group">
-                  <label htmlFor="dash-opening-quote">Kutipan / doa pembuka</label>
+                  <label htmlFor="dash-opening-quote">
+                    Kutipan / doa pembuka (opsional)
+                  </label>
                   <textarea
                     id="dash-opening-quote"
                     rows={3}
+                    placeholder="Kosongkan jika tidak ingin menampilkan kutipan pembuka"
                     value={inv.opening_quote}
                     onChange={(e) => updateInv({ opening_quote: e.target.value })}
                     className="form-input"
@@ -1261,97 +1736,164 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 </div>
 
                 <div className="form-group">
-                  <label>Kisah cinta</label>
-                  {bundle.love_stories.map((st, idx) => (
-                    <div
-                      key={st.id}
-                      className="dashboard-form-row-3 dashboard-story-row"
+                  <div className="dashboard-section-header">
+                    <label>Kisah cinta (opsional)</label>
+                    <button
+                      type="button"
+                      className="dash-btn-secondary dashboard-add-btn"
+                      onClick={handleAddLoveStory}
                     >
-                      <input
-                        type="text"
-                        aria-label={`Periode kisah ${idx + 1}`}
-                        placeholder="Tahun/Bulan"
-                        value={st.period}
-                        onChange={(e) => {
-                          const next = [...bundle.love_stories];
-                          next[idx] = { ...st, period: e.target.value };
-                          setBundle({ ...bundle, love_stories: next });
-                        }}
-                        className="form-input"
-                      />
-                      <input
-                        type="text"
-                        aria-label={`Judul kisah ${idx + 1}`}
-                        placeholder="Judul momen"
-                        value={st.title}
-                        onChange={(e) => {
-                          const next = [...bundle.love_stories];
-                          next[idx] = { ...st, title: e.target.value };
-                          setBundle({ ...bundle, love_stories: next });
-                        }}
-                        className="form-input"
-                      />
-                      <input
-                        type="text"
-                        aria-label={`Cerita kisah ${idx + 1}`}
-                        placeholder="Cerita singkat"
-                        value={st.story}
-                        onChange={(e) => {
-                          const next = [...bundle.love_stories];
-                          next[idx] = { ...st, story: e.target.value };
-                          setBundle({ ...bundle, love_stories: next });
-                        }}
-                        className="form-input"
-                      />
-                    </div>
-                  ))}
+                      + Tambah kisah
+                    </button>
+                  </div>
+                  {bundle.love_stories.length === 0 ? (
+                    <p className="dashboard-empty-note">
+                      Belum ada kisah cinta. Jika dikosongkan, babak Kisah disembunyikan di undangan.
+                    </p>
+                  ) : (
+                    bundle.love_stories.map((st, idx) => (
+                      <div key={st.id} className="dashboard-event-card">
+                        <div className="dashboard-card-head">
+                          <span className="dashboard-card-title">
+                            Kisah {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            className="dashboard-btn-link-danger"
+                            onClick={() => handleRemoveLoveStory(idx)}
+                          >
+                            Hapus kisah
+                          </button>
+                        </div>
+                        <div className="dashboard-form-row-3 dashboard-story-row">
+                          <input
+                            type="text"
+                            aria-label={`Periode kisah ${idx + 1}`}
+                            placeholder="Tahun/Bulan"
+                            value={st.period}
+                            onChange={(e) =>
+                              handleStoryFieldChange(idx, {
+                                period: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Judul kisah ${idx + 1}`}
+                            placeholder="Judul momen"
+                            value={st.title}
+                            onChange={(e) =>
+                              handleStoryFieldChange(idx, {
+                                title: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Cerita kisah ${idx + 1}`}
+                            placeholder="Cerita singkat"
+                            value={st.story}
+                            onChange={(e) =>
+                              handleStoryFieldChange(idx, {
+                                story: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <div className="form-group">
-                  <label>Rekening amplop digital &amp; alamat kado</label>
-                  {bundle.gift_accounts.map((g, idx) => (
-                    <div
-                      key={g.id}
-                      className="dashboard-form-row-3 dashboard-gift-row"
+                  <div className="dashboard-section-header">
+                    <label>Rekening amplop digital (opsional)</label>
+                    <button
+                      type="button"
+                      className="dash-btn-secondary dashboard-add-btn"
+                      onClick={handleAddGiftAccount}
                     >
-                      <input
-                        type="text"
-                        aria-label={`Nama bank ${idx + 1}`}
-                        placeholder="Nama bank"
-                        value={g.bank_name}
-                        onChange={(e) => {
-                          const next = [...bundle.gift_accounts];
-                          next[idx] = { ...g, bank_name: e.target.value };
-                          setBundle({ ...bundle, gift_accounts: next });
-                        }}
-                        className="form-input"
-                      />
-                      <input
-                        type="text"
-                        aria-label={`Nomor rekening ${idx + 1}`}
-                        placeholder="Nomor rekening"
-                        value={g.account_number}
-                        onChange={(e) => {
-                          const next = [...bundle.gift_accounts];
-                          next[idx] = { ...g, account_number: e.target.value };
-                          setBundle({ ...bundle, gift_accounts: next });
-                        }}
-                        className="form-input"
-                      />
-                      <input
-                        type="text"
-                        aria-label={`Nama pemilik rekening ${idx + 1}`}
-                        placeholder="Atas nama"
-                        value={g.account_holder}
-                        onChange={(e) => {
-                          const next = [...bundle.gift_accounts];
-                          next[idx] = { ...g, account_holder: e.target.value };
-                          setBundle({ ...bundle, gift_accounts: next });
-                        }}
-                        className="form-input"
-                      />
-                    </div>
-                  ))}
+                      + Tambah rekening
+                    </button>
+                  </div>
+                  {bundle.gift_accounts.length === 0 ? (
+                    <p className="dashboard-empty-note">
+                      Belum ada rekening amplop. Jika dikosongkan, babak Amplop disembunyikan di undangan.
+                    </p>
+                  ) : (
+                    bundle.gift_accounts.map((g, idx) => (
+                      <div key={g.id} className="dashboard-event-card">
+                        <div className="dashboard-card-head">
+                          <span className="dashboard-card-title">
+                            Rekening {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            className="dashboard-btn-link-danger"
+                            onClick={() => handleRemoveGiftAccount(idx)}
+                          >
+                            Hapus rekening
+                          </button>
+                        </div>
+                        <div className="dashboard-form-row-3 dashboard-gift-row">
+                          <input
+                            type="text"
+                            aria-label={`Nama bank ${idx + 1}`}
+                            placeholder="Nama bank"
+                            value={g.bank_name}
+                            onChange={(e) =>
+                              handleGiftFieldChange(idx, {
+                                bank_name: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Nomor rekening ${idx + 1}`}
+                            placeholder="Nomor rekening"
+                            value={g.account_number}
+                            onChange={(e) =>
+                              handleGiftFieldChange(idx, {
+                                account_number: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Nama pemilik rekening ${idx + 1}`}
+                            placeholder="Atas nama"
+                            value={g.account_holder}
+                            onChange={(e) =>
+                              handleGiftFieldChange(idx, {
+                                account_holder: e.target.value,
+                              })
+                            }
+                            className="form-input"
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <div className="dashboard-shipping-wrap">
+                    <label htmlFor="dash-shipping-address">
+                      Alamat kirim kado fisik (opsional)
+                    </label>
+                    <input
+                      id="dash-shipping-address"
+                      type="text"
+                      placeholder="Alamat rumah untuk pengiriman kado fisik"
+                      value={shippingAddressValue}
+                      onChange={(e) =>
+                        handleShippingAddressChange(e.target.value)
+                      }
+                      className="form-input"
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -1458,7 +2000,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                             </div>
                             <a
                               href={`https://wa.me/?text=${encodeURIComponent(
-                                `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${inv.bride_nickname} & ${inv.groom_nickname}: ${shareLink}`
+                                `Kepada Yth. ${gst.name}, kami mengundang Anda ke pernikahan ${brideNick || "Mempelai Wanita"} & ${groomNick || "Mempelai Pria"}: ${shareLink}`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"

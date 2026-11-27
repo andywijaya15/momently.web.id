@@ -782,4 +782,353 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tamu" }));
     expect(screen.queryByText("Tamu Privat A")).toBeNull();
   });
+
+  it("loads a clean starter when registering from Mode coba after only picking Tema presets without leaking demo content", async () => {
+    const user = makeUser();
+    let postPayload: Record<string, unknown> | null = null;
+    const savedBlank = {
+      ...makeServerBundle({
+        id: "inv-clean-1",
+        slug: "lidia-andy",
+        status: "draft",
+        venue_bg: "venue_beach_ceremony",
+        groom_name: "",
+        groom_nickname: "",
+        bride_name: "",
+        bride_nickname: "",
+        opening_quote: "",
+      }),
+      events: [
+        {
+          id: "evt-1",
+          invitation_id: "inv-clean-1",
+          title: "Akad / Pemberkatan",
+          event_date: "2026-12-20",
+          start_time: "09:00 WIB",
+          end_time: "",
+          venue_name: "",
+          address: "",
+          map_url: "",
+          sort_order: 0,
+        },
+      ],
+      love_stories: [],
+      gift_accounts: [],
+      guests: [],
+      rsvps: [],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method || "GET";
+        if (url === "/api/auth/me") return jsonResponse({ user: null });
+        if (url === "/api/auth/register" && method === "POST") {
+          return jsonResponse({ user }, 201);
+        }
+        if (url === "/api/invitations" && method === "GET") {
+          return jsonResponse({ invitations: [] });
+        }
+        if (url === "/api/invitations" && method === "POST") {
+          postPayload = JSON.parse(String(init?.body || "{}"));
+          return jsonResponse(savedBlank, 201);
+        }
+        return jsonResponse({}, 404);
+      })
+    );
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    // Pick Tema preset only without editing couple/event content
+    const beachBtn = screen.getByRole("button", { name: "Tepi Pantai Tropis" });
+    fireEvent.click(beachBtn);
+    expect(beachBtn.getAttribute("aria-pressed")).toBe("true");
+
+    // Register into empty account
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "baru@contoh.id" },
+    });
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Daftar" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Terbitkan undangan" })
+      ).toBeTruthy();
+    });
+
+    // Tema choice preserved while slug and demo couple/events/stories/gifts are clean
+    expect(
+      screen.getByRole("button", { name: "Tepi Pantai Tropis" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect((screen.getByLabelText("Alamat undangan") as HTMLInputElement).value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    expect(
+      (screen.getByLabelText("Nama lengkap mempelai wanita") as HTMLInputElement).value
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai wanita") as HTMLInputElement).value
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Nama lengkap mempelai pria") as HTMLInputElement).value
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai pria") as HTMLInputElement).value
+    ).toBe("");
+    expect(screen.getByLabelText("Nama acara 1")).toBeTruthy();
+    expect(screen.queryByLabelText("Nama acara 2")).toBeNull();
+    expect(document.body.textContent).not.toContain("Raka Pratama");
+
+    fireEvent.click(screen.getByRole("button", { name: "Kisah & kado" }));
+    expect(screen.queryByLabelText("Periode kisah 1")).toBeNull();
+    expect(screen.queryByLabelText("Nama bank 1")).toBeNull();
+    expect((screen.getByLabelText(/Kutipan/) as HTMLTextAreaElement).value).toBe("");
+    expect(document.body.textContent).not.toContain("8291049211");
+
+    // Save draft with minimal slug and inspect clean POST payload
+    fireEvent.click(screen.getByRole("button", { name: "Tema" }));
+    fireEvent.change(screen.getByLabelText("Alamat undangan"), {
+      target: { value: "lidia-andy" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    expect(postPayload).not.toBeNull();
+    expect(postPayload!.venue_bg).toBe("venue_beach_ceremony");
+    expect(postPayload!.bride_name).toBe("");
+    expect(postPayload!.groom_name).toBe("");
+    expect(postPayload!.love_stories).toEqual([]);
+    expect(postPayload!.gift_accounts).toEqual([]);
+    const events = postPayload!.events as Array<Record<string, unknown>>;
+    expect(events).toHaveLength(1);
+    expect(events[0].end_time).toBe("");
+  });
+
+  it("autofills nicknames, slug, and event dates from blank starter while respecting manual edits", async () => {
+    const user = makeUser();
+    let postPayload: Record<string, unknown> | null = null;
+    const saved = makeServerBundle({
+      id: "inv-auto-1",
+      slug: "lidia-andy-2026",
+      status: "draft",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method || "GET";
+        if (url === "/api/auth/me") return jsonResponse({ user: null });
+        if (url === "/api/auth/register" && method === "POST") {
+          return jsonResponse({ user }, 201);
+        }
+        if (url === "/api/invitations" && method === "GET") {
+          return jsonResponse({ invitations: [] });
+        }
+        if (url === "/api/invitations" && method === "POST") {
+          postPayload = JSON.parse(String(init?.body || "{}"));
+          return jsonResponse(saved, 201);
+        }
+        return jsonResponse({}, 404);
+      })
+    );
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    // Reset Mode coba explicitly using "Mulai dari kosong"
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mulai dari kosong" }));
+
+    expect(
+      (screen.getByLabelText("Nama lengkap mempelai wanita") as HTMLInputElement).value
+    ).toBe("");
+
+    // Fill bride & groom full names -> nicknames + bride-first slug autofill
+    fireEvent.change(screen.getByLabelText("Nama lengkap mempelai wanita"), {
+      target: { value: "Lidia Tri Wulansari" },
+    });
+    fireEvent.change(screen.getByLabelText("Nama lengkap mempelai pria"), {
+      target: { value: "Andy Wijaya, S.T." },
+    });
+
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai wanita") as HTMLInputElement).value
+    ).toBe("Lidia");
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai pria") as HTMLInputElement).value
+    ).toBe("Andy");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tema" }));
+    expect((screen.getByLabelText("Alamat undangan") as HTMLInputElement).value).toBe(
+      "lidia-andy"
+    );
+
+    // Manually customize slug -> further name changes must NOT overwrite slug
+    fireEvent.change(screen.getByLabelText("Alamat undangan"), {
+      target: { value: "lidia-andy-2026" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    fireEvent.change(screen.getByLabelText("Nama lengkap mempelai wanita"), {
+      target: { value: "Maya Wulansari" },
+    });
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai wanita") as HTMLInputElement).value
+    ).toBe("Maya");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tema" }));
+    expect((screen.getByLabelText("Alamat undangan") as HTMLInputElement).value).toBe(
+      "lidia-andy-2026"
+    );
+
+    // Manually edit groom nickname -> full name edit must NOT overwrite manual nickname
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    fireEvent.change(screen.getByLabelText("Nama panggilan mempelai pria"), {
+      target: { value: "Andi" },
+    });
+    fireEvent.change(screen.getByLabelText("Nama lengkap mempelai pria"), {
+      target: { value: "Budi Santoso" },
+    });
+    expect(
+      (screen.getByLabelText("Nama panggilan mempelai pria") as HTMLInputElement).value
+    ).toBe("Andi");
+
+    // Change wedding date -> syncs to event_date in POST payload
+    fireEvent.change(screen.getByLabelText("Tanggal pernikahan"), {
+      target: { value: "2027-01-15" },
+    });
+
+    // Register & save draft
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "lidia@contoh.id" },
+    });
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Daftar" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Simpan draf" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    expect(postPayload).not.toBeNull();
+    expect(postPayload!.slug).toBe("lidia-andy-2026");
+    expect(postPayload!.wedding_date).toBe("2027-01-15");
+    const events = postPayload!.events as Array<Record<string, unknown>>;
+    expect(events[0].event_date).toBe("2027-01-15");
+  });
+
+  it("collapses optional couple details and supports adding/removing events, love stories, and gift accounts down to zero", async () => {
+    const user = makeUser();
+    let postPayload: Record<string, unknown> | null = null;
+    const saved = makeServerBundle({
+      id: "inv-opt-1",
+      slug: "lidia-andy",
+      status: "draft",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method || "GET";
+        if (url === "/api/auth/me") return jsonResponse({ user });
+        if (url === "/api/invitations" && method === "GET") {
+          return jsonResponse({ invitations: [] });
+        }
+        if (url === "/api/invitations" && method === "POST") {
+          postPayload = JSON.parse(String(init?.body || "{}"));
+          return jsonResponse(saved, 201);
+        }
+        return jsonResponse({}, 404);
+      })
+    );
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Terbitkan undangan" })
+      ).toBeTruthy();
+    });
+
+    // Tab Acara: bride appears before groom, optional parent/dress-code hidden initially
+    fireEvent.click(screen.getByRole("button", { name: "Acara" }));
+    const brideInput = screen.getByLabelText("Nama lengkap mempelai wanita");
+    const groomInput = screen.getByLabelText("Nama lengkap mempelai pria");
+    expect(
+      Boolean(
+        brideInput.compareDocumentPosition(groomInput) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true);
+
+    expect(screen.queryByPlaceholderText("Nama orang tua mempelai wanita")).toBeNull();
+    expect(screen.queryByLabelText("Anjuran busana tamu")).toBeNull();
+
+    const toggleBtn = screen.getByRole("button", {
+      name: /Tambah orang tua & detail/i,
+    });
+    expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByPlaceholderText("Nama orang tua mempelai wanita")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Nama orang tua mempelai pria")).toBeTruthy();
+    expect(screen.getByLabelText("Anjuran busana tamu")).toBeTruthy();
+
+    // Add 2nd event then remove it back to 1
+    expect(screen.queryByLabelText("Nama acara 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /\+ Tambah acara/i }));
+    expect(screen.getByLabelText("Nama acara 2")).toBeTruthy();
+    const removeEventBtns = screen.getAllByRole("button", { name: "Hapus acara" });
+    fireEvent.click(removeEventBtns[1]);
+    expect(screen.queryByLabelText("Nama acara 2")).toBeNull();
+
+    // Tab Kisah & kado: add & delete stories and gift accounts down to 0, while preserving draft shipping address
+    fireEvent.click(screen.getByRole("button", { name: "Kisah & kado" }));
+    fireEvent.change(screen.getByLabelText(/Alamat kirim kado fisik/i), {
+      target: { value: "Jl. Melati No. 7, Bandung" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ Tambah kisah/i }));
+    expect(screen.getByLabelText("Periode kisah 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus kisah" }));
+    expect(screen.queryByLabelText("Periode kisah 1")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ Tambah rekening/i }));
+    expect(screen.getByLabelText("Nama bank 1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus rekening" }));
+    expect(screen.queryByLabelText("Nama bank 1")).toBeNull();
+    expect(
+      (screen.getByLabelText(/Alamat kirim kado fisik/i) as HTMLInputElement).value
+    ).toBe("Jl. Melati No. 7, Bandung");
+
+    // Fill slug and save draft -> love_stories: [], gift_accounts: []
+    fireEvent.click(screen.getByRole("button", { name: "Tema" }));
+    fireEvent.change(screen.getByLabelText("Alamat undangan"), {
+      target: { value: "lidia-andy" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan draf" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("Draf tersimpan");
+    });
+
+    expect(postPayload).not.toBeNull();
+    expect(postPayload!.love_stories).toEqual([]);
+    expect(postPayload!.gift_accounts).toEqual([]);
+    expect((postPayload!.events as unknown[]).length).toBe(1);
+  });
 });
